@@ -60,6 +60,7 @@ export const RecordCoachPaymentModal = ({
   }, [isOpen, initialCoachId, initialCoachDueId, initialRemainingAmount, initialPaymentType]);
 
   const activeDue = dues.find((d) => d.id === selectedDueId);
+  const isDuePaymentOnly = initialCoachDueId !== undefined;
 
   const mutation = useMutation({
     mutationFn: coachPaymentsApi.create,
@@ -84,7 +85,7 @@ export const RecordCoachPaymentModal = ({
   };
 
   const handleSelectPaymentType = (type: CoachPaymentType) => {
-    if (mutation.isPending) return;
+    if (isDuePaymentOnly || mutation.isPending) return;
     setPaymentType(type);
     if (type === 'Advance') {
       setSelectedDueId(null);
@@ -102,14 +103,17 @@ export const RecordCoachPaymentModal = ({
     if (!selectedCoach) return showToast.warning('يرجى اختيار المدرب أولاً');
     const amountNum = parseFloat(amount);
     if (isNaN(amountNum) || amountNum <= 0) return showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
-    if (paymentType === 'DuePayment') {
+    const submittedPaymentType = isDuePaymentOnly ? 'DuePayment' : paymentType;
+    if (submittedPaymentType === 'DuePayment') {
       if (!selectedDueId) return showToast.warning('يرجى اختيار المستحق المراد سداده');
       if (activeDue && amountNum > activeDue.remainingAmount) {
         return showToast.warning(`المبلغ المدخل (${amountNum} ج.م) يتجاوز الرصيد المتبقي للمستحق (${activeDue.remainingAmount} ج.م)`);
       }
     }
     mutation.mutate({
-      coachId: selectedCoach.id, paymentType, coachDueId: paymentType === 'DuePayment' ? selectedDueId : null,
+      coachId: selectedCoach.id,
+      paymentType: submittedPaymentType,
+      coachDueId: submittedPaymentType === 'DuePayment' ? selectedDueId : null,
       amount: amountNum, notes: notes.trim() || undefined, idempotencyKey: generateCoachPaymentIdempotencyKey(),
     });
   };
@@ -130,8 +134,14 @@ export const RecordCoachPaymentModal = ({
               <DollarSign size={20} />
             </div>
             <div>
-              <h3 className="modal-title">صرف دفعة أو سلفة للمدرب</h3>
-              <p style={{ fontSize: '0.78rem', color: '#64748b', margin: 0 }}>تسجيل حركة صرف نقدية وسداد مستحقات الكادر التدريبي</p>
+              <h3 className="modal-title">
+                {isDuePaymentOnly ? 'سداد مستحق المدرب' : 'صرف دفعة أو سلفة للمدرب'}
+              </h3>
+              <p style={{ fontSize: '0.78rem', color: '#64748b', margin: 0 }}>
+                {isDuePaymentOnly
+                  ? 'تسجيل دفعة للمستحق المحدد من مستحقات المدرب'
+                  : 'تسجيل حركة صرف نقدية وسداد مستحقات الكادر التدريبي'}
+              </p>
             </div>
           </div>
           <button type="button" className="modal-close-btn" onClick={onClose} title="إغلاق"><X size={18} /></button>
@@ -140,36 +150,38 @@ export const RecordCoachPaymentModal = ({
         <form onSubmit={handleSubmit} noValidate>
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {/* Payment Type Switcher Cards */}
-            <div className="form-group">
-              <label className="form-label required">نوع عملية الصرف</label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectPaymentType('DuePayment')}
-                  disabled={mutation.isPending}
-                  style={cardBtnStyle(paymentType === 'DuePayment', '#F37023', '#FFF7ED', '#C2410C')}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.9rem' }}>
-                    <Receipt size={16} color={paymentType === 'DuePayment' ? '#F37023' : '#64748b'} />
-                    <span>سداد مستحق سابق</span>
-                  </div>
-                  <span style={{ fontSize: '0.7rem', color: paymentType === 'DuePayment' ? '#9A3412' : '#94a3b8' }}>خصم من مستحقات مسجلة</span>
-                </button>
+            {!isDuePaymentOnly && (
+              <div className="form-group">
+                <label className="form-label required">نوع عملية الصرف</label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPaymentType('DuePayment')}
+                    disabled={mutation.isPending}
+                    style={cardBtnStyle(paymentType === 'DuePayment', '#F37023', '#FFF7ED', '#C2410C')}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.9rem' }}>
+                      <Receipt size={16} color={paymentType === 'DuePayment' ? '#F37023' : '#64748b'} />
+                      <span>سداد مستحق سابق</span>
+                    </div>
+                    <span style={{ fontSize: '0.7rem', color: paymentType === 'DuePayment' ? '#9A3412' : '#94a3b8' }}>خصم من مستحقات مسجلة</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleSelectPaymentType('Advance')}
-                  disabled={mutation.isPending}
-                  style={cardBtnStyle(paymentType === 'Advance', '#0D1527', '#F8FAFC', '#0D1527')}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.9rem' }}>
-                    <Wallet size={16} color={paymentType === 'Advance' ? '#0D1527' : '#64748b'} />
-                    <span>صرف سلفة نقدية</span>
-                  </div>
-                  <span style={{ fontSize: '0.7rem', color: paymentType === 'Advance' ? '#334155' : '#94a3b8' }}>دفعة مقدمة تُقيد كسلفة</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPaymentType('Advance')}
+                    disabled={mutation.isPending}
+                    style={cardBtnStyle(paymentType === 'Advance', '#0D1527', '#F8FAFC', '#0D1527')}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.9rem' }}>
+                      <Wallet size={16} color={paymentType === 'Advance' ? '#0D1527' : '#64748b'} />
+                      <span>صرف سلفة نقدية</span>
+                    </div>
+                    <span style={{ fontSize: '0.7rem', color: paymentType === 'Advance' ? '#334155' : '#94a3b8' }}>دفعة مقدمة تُقيد كسلفة</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Coach Selector */}
             <div className="form-group">
@@ -204,13 +216,15 @@ export const RecordCoachPaymentModal = ({
                       <AlertCircle size={15} />
                       <span>لا توجد مستحقات مالية غير مسددة لهذا المدرب</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectPaymentType('Advance')}
-                      style={{ alignSelf: 'flex-start', background: '#fef3c7', border: '1px solid #fde68a', padding: '0.2rem 0.5rem', borderRadius: '5px', color: '#b45309', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      التحويل إلى صرف سلفة نقدية بدلاً من ذلك ⬅
-                    </button>
+                    {!isDuePaymentOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPaymentType('Advance')}
+                        style={{ alignSelf: 'flex-start', background: '#fef3c7', border: '1px solid #fde68a', padding: '0.2rem 0.5rem', borderRadius: '5px', color: '#b45309', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        التحويل إلى صرف سلفة نقدية بدلاً من ذلك ⬅
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <select
@@ -254,7 +268,9 @@ export const RecordCoachPaymentModal = ({
             {/* Amount */}
             <div className="form-group">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="form-label required">المبلغ المنصرف (ج.م)</label>
+                <label className="form-label required">
+                  {isDuePaymentOnly ? 'مبلغ السداد (ج.م)' : 'المبلغ المنصرف (ج.م)'}
+                </label>
                 {activeDue && (
                   <button
                     type="button"

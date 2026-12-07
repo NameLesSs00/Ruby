@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Clock,
@@ -32,13 +32,13 @@ export const CoachDuesTab = () => {
   const [payingDue, setPayingDue] = useState<CoachDue | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: coachDueKeys.list({
+    queryKey: coachDueKeys.report({
       page,
       pageSize,
       coachId: filterCoach ? filterCoach.id : undefined,
     }),
     queryFn: () =>
-      coachDuesApi.getAll({
+      coachDuesApi.getReport({
         page,
         pageSize,
         coachId: filterCoach ? filterCoach.id : undefined,
@@ -49,27 +49,18 @@ export const CoachDuesTab = () => {
   const totalCount = data?.totalCount || 0;
   const totalPages = data?.totalPages || 1;
 
-  const filteredItems = useMemo(() => {
-    if (!searchTerm.trim()) return rawItems;
-    const term = searchTerm.toLowerCase().trim();
-    return rawItems.filter(
-      (item) =>
-        item.coachName.toLowerCase().includes(term) ||
-        (item.description && item.description.toLowerCase().includes(term))
-    );
-  }, [rawItems, searchTerm]);
+  const term = searchTerm.toLowerCase().trim();
+  const filteredItems = term
+    ? rawItems.filter(
+        (item) =>
+          item.coachName.toLowerCase().includes(term) ||
+          (item.description && item.description.toLowerCase().includes(term))
+      )
+    : rawItems;
 
-  const { totalAmountSum, totalPaidSum, totalRemainingSum } = useMemo(() => {
-    let tot = 0;
-    let paid = 0;
-    let rem = 0;
-    rawItems.forEach((d) => {
-      tot += d.amount || 0;
-      paid += d.paidAmount || 0;
-      rem += d.remainingAmount || 0;
-    });
-    return { totalAmountSum: tot, totalPaidSum: paid, totalRemainingSum: rem };
-  }, [rawItems]);
+  const totalAmountSum = data?.summary.totalAmount || 0;
+  const totalPaidSum = data?.summary.totalPaidAmount || 0;
+  const totalRemainingSum = data?.summary.totalRemainingAmount || 0;
 
   const loadCoaches = async (query: string): Promise<SelectOption[]> => {
     const res = await coachesApi.getAll({
@@ -120,7 +111,7 @@ export const CoachDuesTab = () => {
             <Clock size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>إجمالي المستحقات (الصفحة)</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>إجمالي المستحقات</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#c2410c' }}>
               {totalAmountSum.toLocaleString('ar-EG')} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>ج.م</span>
             </div>
@@ -132,7 +123,7 @@ export const CoachDuesTab = () => {
             <Coins size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>المبالغ المسددة (الصفحة)</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>المبالغ المسددة</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#047857' }}>
               {totalPaidSum.toLocaleString('ar-EG')} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>ج.م</span>
             </div>
@@ -144,7 +135,7 @@ export const CoachDuesTab = () => {
             <DollarSign size={22} />
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>المتبقي قيد الصرف (الصفحة)</div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>المتبقي قيد الصرف</div>
             <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#b91c1c' }}>
               {totalRemainingSum.toLocaleString('ar-EG')} <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>ج.م</span>
             </div>

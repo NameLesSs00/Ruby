@@ -10,9 +10,11 @@ import {
   type Subscription,
   type ClientType,
   type SubscriptionType,
+  type CoachCommissionType,
   type CreateSubscriptionPayload,
   type UpdateSubscriptionPayload,
 } from '../../modules/subscriptions';
+import { coachDueKeys } from '../../modules/coachDues';
 import { cashTransactionKeys } from '../../modules/cashTransactions';
 import { showToast } from '../../lib/sonner';
 import { SubscriptionFormFields } from './SubscriptionFormFields';
@@ -47,6 +49,8 @@ export const SubscriptionFormModal = ({
   const [selectedClient, setSelectedClient] = useState<SelectOption | null>(null);
   const [clientType, setClientType] = useState<ClientType>('Academy');
   const [selectedCoach, setSelectedCoach] = useState<SelectOption | null>(null);
+  const [commissionType, setCommissionType] = useState<CoachCommissionType>('Percentage');
+  const [commissionValue, setCommissionValue] = useState<number | ''>('');
   const [subscriptionType, setSubscriptionType] = useState<SubscriptionType>('Sessions');
   const [startDate, setStartDate] = useState(getTodayString());
   const [endDate, setEndDate] = useState(getOneWeekLaterString());
@@ -77,6 +81,8 @@ export const SubscriptionFormModal = ({
       } else {
         setSelectedCoach(null);
       }
+      setCommissionType('Percentage');
+      setCommissionValue('');
       setSubscriptionType(editingSubscription.subscriptionType);
       setStartDate(editingSubscription.startDate ? editingSubscription.startDate.slice(0, 10) : getTodayString());
       setEndDate(editingSubscription.endDate ? editingSubscription.endDate.slice(0, 10) : getOneWeekLaterString());
@@ -91,6 +97,8 @@ export const SubscriptionFormModal = ({
       setSelectedClient(null);
       setClientType('Academy');
       setSelectedCoach(null);
+      setCommissionType('Percentage');
+      setCommissionValue('');
       setSubscriptionType('Sessions');
       setStartDate(getTodayString());
       setEndDate(getOneWeekLaterString());
@@ -116,6 +124,7 @@ export const SubscriptionFormModal = ({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
         queryClient.invalidateQueries({ queryKey: subscriptionDuePaymentKeys.all }),
+        queryClient.invalidateQueries({ queryKey: coachDueKeys.all }),
         queryClient.invalidateQueries({ queryKey: cashTransactionKeys.all }),
       ]);
       onSuccess();
@@ -161,6 +170,11 @@ export const SubscriptionFormModal = ({
       return;
     }
 
+    if (!editingSubscription && selectedCoach && (commissionValue === '' || commissionValue <= 0)) {
+      showToast.warning('يرجى إدخال قيمة عمولة أكبر من الصفر');
+      return;
+    }
+
     if (numAmount <= 0) {
       showToast.warning('يرجى إدخال مبلغ اشتراك صحيح');
       return;
@@ -198,14 +212,20 @@ export const SubscriptionFormModal = ({
       amount: numAmount,
       discountAmount: numDiscount,
       paidAmount: numPaid,
-      payments: finalPayments,
       notes: notes.trim() || null,
     };
 
     if (editingSubscription) {
       updateMutation.mutate({ id: editingSubscription.id, payload });
     } else {
-      createMutation.mutate({ ...payload, clientId: selectedClient!.id });
+      createMutation.mutate({
+        ...payload,
+        clientId: selectedClient!.id,
+        payments: finalPayments,
+        ...(selectedCoach
+          ? { commissionType, commissionValue: Number(commissionValue) }
+          : {}),
+      });
     }
   };
 
@@ -255,6 +275,10 @@ export const SubscriptionFormModal = ({
               setClientType={setClientType}
               selectedCoach={selectedCoach}
               setSelectedCoach={setSelectedCoach}
+              commissionType={commissionType}
+              setCommissionType={setCommissionType}
+              commissionValue={commissionValue}
+              setCommissionValue={setCommissionValue}
               subscriptionType={subscriptionType}
               setSubscriptionType={setSubscriptionType}
               startDate={startDate}

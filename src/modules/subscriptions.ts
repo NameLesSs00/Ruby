@@ -12,6 +12,7 @@ export type ClientType = 'Academy' | 'External';
 export type SubscriptionType = 'Sessions' | 'Duration' | 'PrivateTraining';
 export type SubscriptionStatus = 'Active' | 'Completed' | 'Expired' | 'Cancelled';
 export type PaymentStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid';
+export type CoachCommissionType = 'Value' | 'Percentage';
 
 export function addWeeksToDate(dateValue: string, weeks: number): string {
   const date = new Date(`${dateValue}T00:00:00.000Z`);
@@ -57,6 +58,8 @@ export interface SubscriptionListResponse {
 export interface CreateSubscriptionPayload {
   clientId: number;
   commissionCoachId?: number | null;
+  commissionType?: CoachCommissionType;
+  commissionValue?: number;
   clientType: ClientType;
   subscriptionType: SubscriptionType;
   startDate: string;
@@ -69,7 +72,10 @@ export interface CreateSubscriptionPayload {
   notes?: string | null;
 }
 
-export type UpdateSubscriptionPayload = Omit<CreateSubscriptionPayload, 'clientId'>;
+export type UpdateSubscriptionPayload = Omit<
+  CreateSubscriptionPayload,
+  'clientId' | 'commissionType' | 'commissionValue' | 'payments'
+>;
 
 export interface SubscriptionQueryParams {
   clientId?: number;

@@ -28,6 +28,22 @@ export interface CoachDueListResponse {
   totalPages?: number;
 }
 
+export interface CoachDueReportSummary {
+  totalDuesCount: number;
+  totalAmount: number;
+  totalPaidAmount: number;
+  totalRemainingAmount: number;
+}
+
+export interface CoachDueReportResponse {
+  summary: CoachDueReportSummary;
+  items: CoachDue[] | null;
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
 export interface CreateCoachDuePayload {
   coachId: number;
   amount: number;
@@ -38,6 +54,11 @@ export interface CoachDueQueryParams {
   coachId?: number;
   page?: number;
   pageSize?: number;
+}
+
+export interface CoachDueReportQueryParams extends CoachDueQueryParams {
+  fromDate?: string;
+  toDate?: string;
 }
 
 // ==========================================
@@ -100,6 +121,8 @@ export const coachDueKeys = {
   all: ['coach-dues'] as const,
   lists: () => [...coachDueKeys.all, 'list'] as const,
   list: (params?: CoachDueQueryParams) => [...coachDueKeys.lists(), params] as const,
+  reports: () => [...coachDueKeys.all, 'report'] as const,
+  report: (params?: CoachDueReportQueryParams) => [...coachDueKeys.reports(), params] as const,
   details: () => [...coachDueKeys.all, 'detail'] as const,
   detail: (id: number) => [...coachDueKeys.details(), id] as const,
 };
@@ -123,6 +146,19 @@ export const coachDuesApi = {
         coachId: params?.coachId || undefined,
         page: params?.page ?? 1,
         pageSize: params?.pageSize ?? 20,
+      },
+    });
+    return res.data;
+  },
+
+  getReport: async (params?: CoachDueReportQueryParams): Promise<CoachDueReportResponse> => {
+    const res = await apiClient.get<CoachDueReportResponse>('/api/coachdues/report', {
+      params: {
+        CoachId: params?.coachId || undefined,
+        FromDate: params?.fromDate || undefined,
+        ToDate: params?.toDate || undefined,
+        Page: params?.page ?? 1,
+        PageSize: params?.pageSize ?? 20,
       },
     });
     return res.data;

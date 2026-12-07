@@ -4,6 +4,7 @@ import type {
   Subscription,
   ClientType,
   SubscriptionType,
+  CoachCommissionType,
 } from '../../modules/subscriptions';
 import type { PaymentMethod, PaymentMethodItem } from '../../modules/duePayments';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../ui/AsyncSearchableSelect';
 import { clientsApi } from '../../modules/clients';
 import { coachesApi } from '../../modules/coaches';
+import { blockInvalidNumberKeys } from '../../lib/number-input';
 import { SubscriptionPlanSection } from './SubscriptionPlanSection';
 import { SubscriptionFinancialsSection } from './SubscriptionFinancialsSection';
 
@@ -23,6 +25,10 @@ interface Props {
   setClientType: Dispatch<SetStateAction<ClientType>>;
   selectedCoach: SelectOption | null;
   setSelectedCoach: Dispatch<SetStateAction<SelectOption | null>>;
+  commissionType: CoachCommissionType;
+  setCommissionType: Dispatch<SetStateAction<CoachCommissionType>>;
+  commissionValue: number | '';
+  setCommissionValue: Dispatch<SetStateAction<number | ''>>;
   subscriptionType: SubscriptionType;
   setSubscriptionType: Dispatch<SetStateAction<SubscriptionType>>;
   startDate: string;
@@ -56,6 +62,10 @@ export const SubscriptionFormFields = ({
   setClientType,
   selectedCoach,
   setSelectedCoach,
+  commissionType,
+  setCommissionType,
+  commissionValue,
+  setCommissionValue,
   subscriptionType,
   setSubscriptionType,
   startDate,
@@ -106,6 +116,15 @@ export const SubscriptionFormFields = ({
       subLabel: `هاتف: ${coach.phoneNumber}`,
     }));
   };
+  const netSubscriptionAmount = Math.max(
+    0,
+    (Number(amount) || 0) - (Number(discountAmount) || 0)
+  );
+  const commissionAmount = Number(commissionValue) || 0;
+  const estimatedCommission =
+    commissionType === 'Percentage'
+      ? (netSubscriptionAmount * commissionAmount) / 100
+      : commissionAmount;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -186,9 +205,88 @@ export const SubscriptionFormFields = ({
             onChange={(opt) => setSelectedCoach(opt)}
             loadOptions={loadCoaches}
             required={clientType === 'External'}
-            disabled={isSaving}
+            disabled={isSaving || Boolean(editingSubscription)}
           />
         </div>
+
+        {editingSubscription ? (
+          <div
+            role="note"
+            style={{
+              marginTop: '0.75rem',
+              padding: '0.65rem 0.75rem',
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: '#fffbeb',
+              border: '1px solid #fde68a',
+              color: '#92400e',
+              fontSize: '0.8rem',
+            }}
+          >
+            تعديل إعداد العمولة غير متاح لهذا الاشتراك؛ واجهة API الحالية تقبل نوع العمولة وقيمتها عند إنشاء الاشتراك فقط.
+          </div>
+        ) : selectedCoach ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '0.75rem',
+              marginTop: '0.75rem',
+            }}
+          >
+            <div className="form-group">
+              <label className="form-label" htmlFor="sub-commission-type">
+                طريقة احتساب عمولة المدرب
+              </label>
+              <select
+                id="sub-commission-type"
+                className="select-filter"
+                style={{ width: '100%' }}
+                value={commissionType}
+                onChange={(e) => setCommissionType(e.target.value as CoachCommissionType)}
+                disabled={isSaving}
+              >
+                <option value="Percentage">نسبة مئوية</option>
+                <option value="Value">مبلغ ثابت</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="sub-commission-value">
+                {commissionType === 'Percentage' ? 'نسبة العمولة (%)' : 'قيمة العمولة (ج.م)'}
+              </label>
+              <input
+                id="sub-commission-value"
+                type="number"
+                min="0.01"
+                step="any"
+                className="form-input"
+                placeholder="0"
+                value={commissionValue}
+                onKeyDown={blockInvalidNumberKeys}
+                onChange={(e) =>
+                  setCommissionValue(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                required
+                disabled={isSaving}
+              />
+            </div>
+
+            {commissionValue !== '' && commissionValue > 0 && (
+              <div
+                style={{
+                  gridColumn: '1 / -1',
+                  color: '#475569',
+                  fontSize: '0.8rem',
+                }}
+              >
+                العمولة التقديرية: {estimatedCommission.toLocaleString('ar-EG', {
+                  maximumFractionDigits: 2,
+                })} ج.م
+                {commissionType === 'Percentage' && ' من صافي الاشتراك بعد الخصم'}
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {/* ── Section 2: Subscription Plan & Dates ── */}
