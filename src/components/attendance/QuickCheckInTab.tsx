@@ -164,12 +164,12 @@ export const QuickCheckInTab = () => {
     meta: {
       invalidate: [attendanceKeys.all, subscriptionKeys.all],
     },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
         queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
       ]);
-      showToast.success(res.message || 'تم تسجيل الحضور بنجاح');
+      showToast.success('تم تسجيل الحضور بنجاح');
       setBarcodeInput('');
       setNotes('');
       setClientData(null);

@@ -64,8 +64,8 @@ export const RecordCoachPaymentModal = ({
   const mutation = useMutation({
     mutationFn: coachPaymentsApi.create,
     meta: { invalidate: [coachPaymentKeys.all, coachDueKeys.all, cashTransactionKeys.all] },
-    onSuccess: async (res) => {
-      showToast.success(res.message || 'تم تسجيل عملية الصرف بنجاح');
+    onSuccess: async () => {
+      showToast.success('تم تسجيل عملية الصرف بنجاح');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: coachPaymentKeys.all }),
         queryClient.invalidateQueries({ queryKey: coachDueKeys.all }),

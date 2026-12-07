@@ -103,6 +103,7 @@ export interface PayrollPayment {
 export interface RecordPaymentPayload {
   payrollId: number;
   amountPaid: number;
+  idempotencyKey: string;
 }
 
 // ─── Query Keys ──────────────────────────────────────────────────────────────

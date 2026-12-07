@@ -13,6 +13,16 @@ export type SubscriptionType = 'Sessions' | 'Duration' | 'PrivateTraining';
 export type SubscriptionStatus = 'Active' | 'Completed' | 'Expired' | 'Cancelled';
 export type PaymentStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid';
 
+export function addWeeksToDate(dateValue: string, weeks: number): string {
+  const date = new Date(`${dateValue}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime()) || !Number.isInteger(weeks)) {
+    throw new RangeError('A valid date and whole number of weeks are required');
+  }
+
+  date.setUTCDate(date.getUTCDate() + weeks * 7);
+  return date.toISOString().slice(0, 10);
+}
+
 export interface Subscription {
   id: number;
   clientId: number;

@@ -12,6 +12,7 @@ import {
   posReturnsApi,
   posKeys,
   type SaleReturnGroup,
+  getSaleReturnRefundAmount,
 } from '../../modules/pos';
 import { cashTransactionKeys } from '../../modules/cashTransactions';
 import { productKeys } from '../../modules/products';
@@ -142,6 +143,7 @@ export const PosReturnsPage = () => {
                   timeStyle: 'short',
                 });
                 const totalReturnedPieces = (group.items || []).reduce((sum, i) => sum + i.quantity, 0);
+                const refundAmount = getSaleReturnRefundAmount(group);
 
                 return (
                   <tr key={group.movementGroupId}>
@@ -172,7 +174,7 @@ export const PosReturnsPage = () => {
                     </td>
                     <td>
                       <span style={{ fontWeight: 800, color: '#ef4444' }}>
-                        {group.totalRefund.toLocaleString('ar-EG')} ج.م
+                        {refundAmount.toLocaleString('ar-EG')} ج.م
                       </span>
                     </td>
                     <td style={{ fontSize: '0.85rem', color: '#64748b' }}>
@@ -240,7 +242,7 @@ export const PosReturnsPage = () => {
               <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem' }}>
                 <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>الأصناف المسترجعة:</h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  {selectedReturnGroup.items.map((item) => (
+                  {(selectedReturnGroup.items || []).map((item) => (
                     <div
                       key={item.id}
                       style={{
@@ -274,7 +276,7 @@ export const PosReturnsPage = () => {
               >
                 <span>إجمالي المبلغ المسترد:</span>
                 <span style={{ color: '#ef4444' }}>
-                  {selectedReturnGroup.totalRefund.toLocaleString('ar-EG')} ج.م
+                  {getSaleReturnRefundAmount(selectedReturnGroup).toLocaleString('ar-EG')} ج.م
                 </span>
               </div>
             </div>

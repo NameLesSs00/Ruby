@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, CreditCard, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { payrollPaymentsApi, payrollKeys } from '../../modules/payrolls';
 import { cashTransactionKeys } from '../../modules/cashTransactions';
+import { generateIdempotencyKey } from '../../modules/duePayments';
 import type { PayrollRecord } from '../../modules/payrolls';
 import type { Employee } from '../../modules/employees';
 import { showToast } from '../../lib/sonner';
@@ -25,25 +26,30 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   useModalEscape(onClose, isOpen);
   const queryClient = useQueryClient();
   const [amountPaid, setAmountPaid] = useState<number | ''>('');
+  const idempotencyKeyRef = useRef(generateIdempotencyKey());
 
   useEffect(() => {
     if (payroll) {
       setAmountPaid(payroll.remainingAmount > 0 ? payroll.remainingAmount : 0);
     }
-  }, [payroll]);
+    if (isOpen) {
+      idempotencyKeyRef.current = generateIdempotencyKey();
+    }
+  }, [payroll, isOpen]);
 
   const mutation = useMutation({
-    mutationFn: (amount: number) => {
+    mutationFn: ({ amount, requestKey }: { amount: number; requestKey: string }) => {
       if (!payroll) throw new Error('No payroll selected');
       return payrollPaymentsApi.recordPayment({
         payrollId: payroll.id,
         amountPaid: amount,
+        idempotencyKey: requestKey,
       });
     },
     meta: {
       invalidate: [payrollKeys.all, payrollKeys.payments(), cashTransactionKeys.all],
     },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       const promises = [
         queryClient.invalidateQueries({ queryKey: payrollKeys.all }),
         queryClient.invalidateQueries({ queryKey: payrollKeys.payments() }),
@@ -53,7 +59,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         promises.push(queryClient.invalidateQueries({ queryKey: payrollKeys.paymentsByPayroll(payroll.id) }));
       }
       await Promise.all(promises);
-      showToast.success(res.message || 'تم تسجيل صرف الراتب بنجاح');
+      showToast.success('تم تسجيل صرف الراتب بنجاح');
       onClose();
     },
     onError: (err: unknown) => {
@@ -71,7 +77,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidAmount) return;
-    mutation.mutate(numAmount);
+    mutation.mutate({ amount: numAmount, requestKey: idempotencyKeyRef.current });
   };
 
   return (
@@ -140,7 +146,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 max={payroll.remainingAmount}
                 className="form-input"
                 value={amountPaid}
-                onChange={(e) => setAmountPaid(e.target.value === '' ? '' : Number(e.target.value))}
+                onChange={(e) => {
+                  setAmountPaid(e.target.value === '' ? '' : Number(e.target.value));
+                  idempotencyKeyRef.current = generateIdempotencyKey();
+                }}
                 onKeyDown={blockInvalidNumberKeys}
                 placeholder="0.00"
                 required

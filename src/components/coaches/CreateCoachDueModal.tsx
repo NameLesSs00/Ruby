@@ -58,8 +58,8 @@ export const CreateCoachDueModal = ({
   const mutation = useMutation({
     mutationFn: coachDuesApi.create,
     meta: { invalidate: coachDueKeys.all },
-    onSuccess: async (res) => {
-      showToast.success(res.message || 'تم تسجيل مستحق المدرب بنجاح');
+    onSuccess: async () => {
+      showToast.success('تم تسجيل مستحق المدرب بنجاح');
       await queryClient.invalidateQueries({ queryKey: coachDueKeys.all });
       onSuccess();
     },

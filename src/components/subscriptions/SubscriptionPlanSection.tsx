@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Layers } from 'lucide-react';
-import type { SubscriptionType } from '../../modules/subscriptions';
+import { addWeeksToDate, type SubscriptionType } from '../../modules/subscriptions';
+import { showToast } from '../../lib/sonner';
 
 interface SubscriptionPlanSectionProps {
   subscriptionType: SubscriptionType;
@@ -26,26 +26,24 @@ export const SubscriptionPlanSection = ({
   setEndDate,
   isSaving,
 }: SubscriptionPlanSectionProps) => {
-  const [durationPreset, setDurationPreset] = useState<number | null>(() => {
-    if (!startDate || !endDate) return 1;
-    const s = new Date(startDate);
-    const e = new Date(endDate);
-    const diffMonths = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
-    return [1, 3, 6, 12].includes(diffMonths) ? diffMonths : 1;
-  });
+  const durationOptions = Array.from({ length: 52 }, (_, index) => index + 1);
+  const startTime = startDate ? Date.parse(`${startDate}T00:00:00.000Z`) : NaN;
+  const endTime = endDate ? Date.parse(`${endDate}T00:00:00.000Z`) : NaN;
+  const durationInDays = (endTime - startTime) / (24 * 60 * 60 * 1000);
+  const durationInWeeks =
+    Number.isInteger(durationInDays / 7) && durationInDays >= 7
+      ? durationInDays / 7
+      : '';
 
-  const durationPresets = [
-    { months: 1, label: 'شهر واحد' },
-    { months: 3, label: '3 شهور' },
-    { months: 6, label: '6 شهور' },
-    { months: 12, label: 'سنة كاملة' },
-  ];
+  const handleDurationChange = (weeksValue: string) => {
+    const weeks = Number(weeksValue);
+    if (!weeksValue || !Number.isInteger(weeks) || weeks < 1) return;
+    if (!startDate) {
+      showToast.warning('يرجى تحديد تاريخ البدء أولاً');
+      return;
+    }
 
-  const applyDatePreset = (months: number) => {
-    setDurationPreset(months);
-    const base = startDate ? new Date(startDate) : new Date();
-    base.setMonth(base.getMonth() + months);
-    setEndDate(base.toISOString().slice(0, 10));
+    setEndDate(addWeeksToDate(startDate, weeks));
   };
 
   return (
@@ -165,36 +163,30 @@ export const SubscriptionPlanSection = ({
 
       {/* Dates Range with Presets */}
       <div style={{ marginTop: '0.75rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
-            فترة الاشتراك
-          </span>
-          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-            {durationPresets.map((preset) => {
-              const isSelected = durationPreset === preset.months;
-              return (
-                <button
-                  key={preset.months}
-                  type="button"
-                  onClick={() => applyDatePreset(preset.months)}
-                  style={{
-                    border: isSelected ? '1.5px solid #0d1527' : '1px solid #cbd5e1',
-                    backgroundColor: isSelected ? '#f1f5f9' : '#ffffff',
-                    color: isSelected ? '#0d1527' : '#64748b',
-                    fontSize: '0.75rem',
-                    fontWeight: isSelected ? 800 : 600,
-                    borderRadius: '5px',
-                    padding: '0.2rem 0.6rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    boxShadow: isSelected ? '0 1px 3px rgba(13, 21, 39, 0.2)' : 'none',
-                  }}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(130px, 1fr) minmax(150px, 1fr)', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+          <label className="form-label" htmlFor="sub-duration-weeks" style={{ margin: 0 }}>
+            مدة الاشتراك (بالأسابيع)
+          </label>
+          <select
+            id="sub-duration-weeks"
+            className="form-input"
+            value={durationInWeeks}
+            onChange={(e) => handleDurationChange(e.target.value)}
+            disabled={isSaving}
+          >
+            <option value="">مدة مخصصة</option>
+            {durationOptions.map((weeks) => (
+              <option key={weeks} value={weeks}>
+                {weeks === 1
+                  ? 'أسبوع واحد'
+                  : weeks === 2
+                    ? 'أسبوعان'
+                    : weeks >= 3 && weeks <= 10
+                      ? `${weeks} أسابيع`
+                      : `${weeks} أسبوعًا`}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -209,11 +201,10 @@ export const SubscriptionPlanSection = ({
               value={startDate}
               onChange={(e) => {
                 const newStart = e.target.value;
+                const selectedWeeks = durationInWeeks;
                 setStartDate(newStart);
-                if (durationPreset && newStart) {
-                  const base = new Date(newStart);
-                  base.setMonth(base.getMonth() + durationPreset);
-                  setEndDate(base.toISOString().slice(0, 10));
+                if (selectedWeeks && newStart) {
+                  setEndDate(addWeeksToDate(newStart, selectedWeeks));
                 }
               }}
               required
@@ -229,10 +220,7 @@ export const SubscriptionPlanSection = ({
               type="date"
               className="form-input"
               value={endDate}
-              onChange={(e) => {
-                setEndDate(e.target.value);
-                setDurationPreset(null);
-              }}
+              onChange={(e) => setEndDate(e.target.value)}
               required
               disabled={isSaving}
             />

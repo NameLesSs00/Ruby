@@ -108,9 +108,9 @@ export const PurchaseInvoiceFormModal = ({
   const createMutation = useMutation({
     mutationFn: (payload: CreatePurchaseInvoicePayload) => purchaseInvoicesApi.create(payload),
     meta: { invalidate: invalidatePurchaseKeys },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       await Promise.all(invalidatePurchaseKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      showToast.success(res.message || 'تم إنشاء فاتورة المشتريات بنجاح');
+      showToast.success('تم إنشاء فاتورة المشتريات بنجاح');
       onSuccess();
     },
     onError: (err: unknown) => {
@@ -122,9 +122,9 @@ export const PurchaseInvoiceFormModal = ({
     mutationFn: ({ id, payload }: { id: number; payload: UpdatePurchaseInvoicePayload }) =>
       purchaseInvoicesApi.update(id, payload),
     meta: { invalidate: invalidatePurchaseKeys },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       await Promise.all(invalidatePurchaseKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      showToast.success(res.message || 'تم تحديث فاتورة المشتريات بنجاح');
+      showToast.success('تم تحديث فاتورة المشتريات بنجاح');
       onSuccess();
     },
     onError: (err: unknown) => {

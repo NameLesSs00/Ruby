@@ -56,14 +56,14 @@ export const RecordPurchasePaymentModal = ({
         supplierKeys.all,
       ],
     },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: purchaseInvoiceKeys.all }),
         queryClient.invalidateQueries({ queryKey: purchasePaymentKeys.all }),
         queryClient.invalidateQueries({ queryKey: cashTransactionKeys.all }),
         queryClient.invalidateQueries({ queryKey: supplierKeys.all }),
       ]);
-      showToast.success(res.message || 'تم تسجيل دفعة المشتريات بنجاح');
+      showToast.success('تم تسجيل دفعة المشتريات بنجاح');
       onSuccess();
     },
     onError: (err: unknown) => {

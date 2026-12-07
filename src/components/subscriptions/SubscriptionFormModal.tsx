@@ -6,6 +6,7 @@ import {
   subscriptionsApi,
   subscriptionKeys,
   subscriptionDuePaymentKeys,
+  addWeeksToDate,
   type Subscription,
   type ClientType,
   type SubscriptionType,
@@ -30,10 +31,8 @@ function getTodayString(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function getOneMonthLaterString(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() + 1);
-  return d.toISOString().slice(0, 10);
+function getOneWeekLaterString(): string {
+  return addWeeksToDate(getTodayString(), 1);
 }
 
 export const SubscriptionFormModal = ({
@@ -50,7 +49,7 @@ export const SubscriptionFormModal = ({
   const [selectedCoach, setSelectedCoach] = useState<SelectOption | null>(null);
   const [subscriptionType, setSubscriptionType] = useState<SubscriptionType>('Sessions');
   const [startDate, setStartDate] = useState(getTodayString());
-  const [endDate, setEndDate] = useState(getOneMonthLaterString());
+  const [endDate, setEndDate] = useState(getOneWeekLaterString());
   const [totalSessions, setTotalSessions] = useState<number>(8);
   const [amount, setAmount] = useState<number | ''>('');
   const [discountAmount, setDiscountAmount] = useState<number | ''>(0);
@@ -80,7 +79,7 @@ export const SubscriptionFormModal = ({
       }
       setSubscriptionType(editingSubscription.subscriptionType);
       setStartDate(editingSubscription.startDate ? editingSubscription.startDate.slice(0, 10) : getTodayString());
-      setEndDate(editingSubscription.endDate ? editingSubscription.endDate.slice(0, 10) : getOneMonthLaterString());
+      setEndDate(editingSubscription.endDate ? editingSubscription.endDate.slice(0, 10) : getOneWeekLaterString());
       setTotalSessions(editingSubscription.totalSessions || 0);
       setAmount(editingSubscription.amount);
       setDiscountAmount(editingSubscription.discountAmount);
@@ -94,7 +93,7 @@ export const SubscriptionFormModal = ({
       setSelectedCoach(null);
       setSubscriptionType('Sessions');
       setStartDate(getTodayString());
-      setEndDate(getOneMonthLaterString());
+      setEndDate(getOneWeekLaterString());
       setTotalSessions(8);
       setAmount('');
       setDiscountAmount(0);

@@ -22,8 +22,20 @@ export interface SaleReturnGroup {
   saleInvoiceNumber: string;
   returnDate: string;
   notes?: string | null;
-  totalRefund: number;
+  totalRefund?: number | null;
+  actualRefundAmount?: number | null;
+  totalReturnedValue?: number | null;
   items: SaleReturnItem[];
+}
+
+export function getSaleReturnRefundAmount(group: SaleReturnGroup): number {
+  const refundAmount =
+    group.actualRefundAmount ?? group.totalRefund ?? group.totalReturnedValue;
+  if (typeof refundAmount === 'number' && Number.isFinite(refundAmount)) {
+    return refundAmount;
+  }
+
+  return (group.items || []).reduce((sum, item) => sum + (item.totalPrice || 0), 0);
 }
 
 export interface ItemReturnStats {
@@ -63,7 +75,7 @@ export const getSaleReturnStats = (
   });
 
   const totalPreviouslyRefunded = relevantGroups.reduce(
-    (sum, g) => sum + (g.totalRefund || 0),
+    (sum, group) => sum + getSaleReturnRefundAmount(group),
     0
   );
 

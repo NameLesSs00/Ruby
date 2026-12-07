@@ -60,13 +60,13 @@ export const RecordPosPaymentModal = ({
     meta: {
       invalidate: [posKeys.duePayments.all, posKeys.sales.all, cashTransactionKeys.all],
     },
-    onSuccess: async (res) => {
+    onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: posKeys.duePayments.all }),
         queryClient.invalidateQueries({ queryKey: posKeys.sales.all }),
         queryClient.invalidateQueries({ queryKey: cashTransactionKeys.all }),
       ]);
-      showToast.success(res.message || 'تم تسجيل سداد الدفعة بنجاح وتحديث رصيد الدين');
+      showToast.success('تم تسجيل سداد الدفعة بنجاح وتحديث رصيد الدين');
       onClose();
     },
     onError: (err: unknown) => {
