@@ -30,7 +30,11 @@ interface SubscriptionFormModalProps {
 }
 
 function getTodayString(): string {
-  return new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 function getOneWeekLaterString(): string {
@@ -172,6 +176,18 @@ export const SubscriptionFormModal = ({
 
     if (!editingSubscription && selectedCoach && (commissionValue === '' || commissionValue <= 0)) {
       showToast.warning('يرجى إدخال قيمة عمولة أكبر من الصفر');
+      return;
+    }
+
+    const startTime = Date.parse(`${startDate}T00:00:00.000Z`);
+    const endTime = Date.parse(`${endDate}T00:00:00.000Z`);
+    if (!startDate || !endDate || !Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+      showToast.warning('يرجى إدخال تاريخي بدء وانتهاء صحيحين');
+      return;
+    }
+
+    if (endTime < startTime) {
+      showToast.warning('تاريخ انتهاء الاشتراك لا يمكن أن يسبق تاريخ البدء');
       return;
     }
 

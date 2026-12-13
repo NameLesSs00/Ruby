@@ -67,7 +67,7 @@ src/
 ### A. Data Fetching (TanStack Query + Axios)
 - Do not use direct `fetch()`. All network communication must pass through the configured Axios client at `src/lib/axios.ts`.
 - Manage loading, error, and caching state via **TanStack Query** hooks.
-- Base URL: `https://swimming1academy.runasp.net`.
+- Base URL: `https://ruby-backend.runasp.net`.
 
 ### B. User Notifications (Sonner)
 - Always use `sonner` via `src/lib/sonner.ts` or directly with RTL alignment.

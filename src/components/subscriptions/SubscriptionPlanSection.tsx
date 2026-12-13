@@ -226,6 +226,9 @@ export const SubscriptionPlanSection = ({
             />
           </div>
         </div>
+        <p style={{ margin: '0.45rem 0 0', color: '#64748b', fontSize: '0.75rem' }}>
+          يمكن تسجيل اشتراك سابق باختيار تاريخ البدء والانتهاء الفعليين.
+        </p>
       </div>
     </div>
   );

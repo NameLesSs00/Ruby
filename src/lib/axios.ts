@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { AuthTokens } from '../modules/auth';
 
-export const BASE_URL = import.meta.env.VITE_API_URL || 'https://swimming1academy.runasp.net';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'https://ruby-backend.runasp.net';
 
 /**
  * Normalizes media/image URLs returned from the API.
