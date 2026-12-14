@@ -30,11 +30,13 @@ export interface Subscription {
   clientName: string;
   commissionCoachId: number | null;
   commissionCoachName: string | null;
+  commissionType?: CoachCommissionType | null;
+  commissionValue?: number | null;
   clientType: ClientType;
   subscriptionType: SubscriptionType;
   startDate: string;
-  endDate: string;
-  totalSessions: number;
+  endDate: string | null;
+  totalSessions: number | null;
   usedSessions: number;
   amount: number;
   discountAmount: number;
@@ -63,8 +65,8 @@ export interface CreateSubscriptionPayload {
   clientType: ClientType;
   subscriptionType: SubscriptionType;
   startDate: string;
-  endDate: string;
-  totalSessions: number;
+  endDate: string | null;
+  totalSessions: number | null;
   amount: number;
   discountAmount: number;
   paidAmount: number;
@@ -72,10 +74,7 @@ export interface CreateSubscriptionPayload {
   notes?: string | null;
 }
 
-export type UpdateSubscriptionPayload = Omit<
-  CreateSubscriptionPayload,
-  'clientId' | 'commissionType' | 'commissionValue' | 'payments'
->;
+export type UpdateSubscriptionPayload = CreateSubscriptionPayload;
 
 export interface SubscriptionQueryParams {
   clientId?: number;

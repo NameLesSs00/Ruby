@@ -140,25 +140,27 @@ export const SubscriptionsTable = ({
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                       <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0D1527' }}>
-                        {sub.usedSessions} / {sub.totalSessions} حصة
+                        {sub.usedSessions} / {sub.totalSessions ?? 'غير محدد'} حصة
                       </span>
-                      <div
-                        style={{
-                          width: '65px',
-                          height: '5px',
-                          backgroundColor: '#E2E8F0',
-                          borderRadius: '3px',
-                          overflow: 'hidden',
-                        }}
-                      >
+                      {sub.totalSessions !== null && (
                         <div
                           style={{
-                            width: `${Math.min(100, sub.totalSessions > 0 ? (sub.usedSessions / sub.totalSessions) * 100 : 0)}%`,
-                            height: '100%',
-                            backgroundColor: '#36C5F0',
+                            width: '65px',
+                            height: '5px',
+                            backgroundColor: '#E2E8F0',
+                            borderRadius: '3px',
+                            overflow: 'hidden',
                           }}
-                        />
-                      </div>
+                        >
+                          <div
+                            style={{
+                              width: `${Math.min(100, sub.totalSessions > 0 ? (sub.usedSessions / sub.totalSessions) * 100 : 0)}%`,
+                              height: '100%',
+                              backgroundColor: '#36C5F0',
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </td>
                   <td>

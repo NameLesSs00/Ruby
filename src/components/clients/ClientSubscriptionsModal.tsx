@@ -242,7 +242,7 @@ export const ClientSubscriptionsModal = ({
                         <div>إلى {sub.endDate ? sub.endDate.slice(0, 10) : '—'}</div>
                       </td>
                       <td style={{ fontSize: '0.82rem', fontWeight: 600 }}>
-                        {sub.usedSessions} / {sub.totalSessions}
+                        {sub.usedSessions} / {sub.totalSessions ?? 'غير محدد'}
                       </td>
                       <td>
                         <strong style={{ color: '#0d1527' }}>

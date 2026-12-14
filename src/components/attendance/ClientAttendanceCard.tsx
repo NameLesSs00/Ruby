@@ -158,7 +158,9 @@ export const ClientAttendanceCard = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {activeSubs.map((sub) => {
               const isSelected = selectedSubId === sub.id;
-              const remainingSessions = Math.max(0, (sub.totalSessions || 0) - (sub.usedSessions || 0));
+              const remainingSessions = sub.totalSessions === null
+                ? null
+                : Math.max(0, sub.totalSessions - (sub.usedSessions || 0));
 
               return (
                 <div
@@ -194,13 +196,13 @@ export const ClientAttendanceCard = ({
                       style={{
                         fontSize: '0.82rem',
                         fontWeight: 800,
-                        color: remainingSessions > 0 ? '#059669' : '#dc2626',
+                        color: remainingSessions === null || remainingSessions > 0 ? '#059669' : '#dc2626',
                       }}
                     >
-                      {remainingSessions} حصة متبقية
+                      {remainingSessions === null ? 'عدد الحصص غير محدد' : `${remainingSessions} حصة متبقية`}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                      المستخدم: {sub.usedSessions} من أصل {sub.totalSessions}
+                      المستخدم: {sub.usedSessions} من أصل {sub.totalSessions ?? 'غير محدد'}
                     </div>
                   </div>
                 </div>

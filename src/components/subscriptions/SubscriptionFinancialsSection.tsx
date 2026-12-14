@@ -84,7 +84,9 @@ export const SubscriptionFinancialsSection = ({
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="sub-paid">المدفوع مقدماً (ج.م)</label>
+          <label className="form-label" htmlFor="sub-paid">
+            {isEditing ? 'إجمالي المدفوع (ج.م)' : 'المدفوع مقدماً (ج.م)'}
+          </label>
           <input
             id="sub-paid" type="number" min="0" max={finalAmount} step="any" className="form-input" placeholder="0.00"
             value={paidAmount} onChange={(e) => setPaidAmount(e.target.value === '' ? '' : Number(e.target.value))}
@@ -111,12 +113,12 @@ export const SubscriptionFinancialsSection = ({
         </div>
       )}
 
-      {/* Payment Method Selector (Only for new subscriptions when paidAmount > 0) */}
-      {!isEditing && numPaid > 0 && (
+      {/* Payment Method Allocation */}
+      {numPaid > 0 && (
         <div style={{ backgroundColor: '#f8fafc', padding: '0.65rem', borderRadius: '6px', border: '1px solid #e2e8f0', marginBottom: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
             <label style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0d1527' }}>
-              طريقة دفع المبلغ المقدم ({numPaid} ج.م):
+              طرق دفع المبلغ المسدد ({numPaid} ج.م):
             </label>
             <button
               type="button"
@@ -195,6 +197,11 @@ export const SubscriptionFinancialsSection = ({
                 </button>
               )}
             </div>
+          )}
+          {isEditing && (
+            <p style={{ margin: '0.55rem 0 0', color: '#64748b', fontSize: '0.72rem' }}>
+              تفاصيل طرق الدفع السابقة غير متاحة هنا؛ أعد إدخال التوزيع الحالي قبل الحفظ.
+            </p>
           )}
         </div>
       )}

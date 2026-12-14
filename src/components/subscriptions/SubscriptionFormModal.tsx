@@ -53,12 +53,12 @@ export const SubscriptionFormModal = ({
   const [selectedClient, setSelectedClient] = useState<SelectOption | null>(null);
   const [clientType, setClientType] = useState<ClientType>('Academy');
   const [selectedCoach, setSelectedCoach] = useState<SelectOption | null>(null);
-  const [commissionType, setCommissionType] = useState<CoachCommissionType>('Percentage');
+  const [commissionType, setCommissionType] = useState<CoachCommissionType | ''>('Percentage');
   const [commissionValue, setCommissionValue] = useState<number | ''>('');
   const [subscriptionType, setSubscriptionType] = useState<SubscriptionType>('Sessions');
   const [startDate, setStartDate] = useState(getTodayString());
   const [endDate, setEndDate] = useState(getOneWeekLaterString());
-  const [totalSessions, setTotalSessions] = useState<number>(8);
+  const [totalSessions, setTotalSessions] = useState<number | ''>(8);
   const [amount, setAmount] = useState<number | ''>('');
   const [discountAmount, setDiscountAmount] = useState<number | ''>(0);
   const [paidAmount, setPaidAmount] = useState<number | ''>(0);
@@ -85,17 +85,18 @@ export const SubscriptionFormModal = ({
       } else {
         setSelectedCoach(null);
       }
-      setCommissionType('Percentage');
-      setCommissionValue('');
+      setCommissionType(editingSubscription.commissionType ?? '');
+      setCommissionValue(editingSubscription.commissionValue ?? '');
       setSubscriptionType(editingSubscription.subscriptionType);
       setStartDate(editingSubscription.startDate ? editingSubscription.startDate.slice(0, 10) : getTodayString());
-      setEndDate(editingSubscription.endDate ? editingSubscription.endDate.slice(0, 10) : getOneWeekLaterString());
-      setTotalSessions(editingSubscription.totalSessions || 0);
+      setEndDate(editingSubscription.endDate ? editingSubscription.endDate.slice(0, 10) : '');
+      setTotalSessions(editingSubscription.totalSessions ?? '');
       setAmount(editingSubscription.amount);
       setDiscountAmount(editingSubscription.discountAmount);
       setPaidAmount(editingSubscription.paidAmount);
       setSelectedMethod('Cash');
-      setIsSplit(false);
+      setIsSplit(editingSubscription.paidAmount > 0);
+      setSplitRows([{ paymentMethod: 'Cash', amount: 0 }]);
       setNotes(editingSubscription.notes || '');
     } else {
       setSelectedClient(null);
@@ -140,12 +141,13 @@ export const SubscriptionFormModal = ({
   const updateMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: UpdateSubscriptionPayload }) =>
       subscriptionsApi.update(id, payload),
-    meta: { invalidate: [subscriptionKeys.all, subscriptionDuePaymentKeys.all, cashTransactionKeys.all] },
+    meta: { invalidate: [subscriptionKeys.all, subscriptionDuePaymentKeys.all, coachDueKeys.all, cashTransactionKeys.all] },
     onSuccess: async () => {
       showToast.success('تم تحديث بيانات الاشتراك بنجاح');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
         queryClient.invalidateQueries({ queryKey: subscriptionDuePaymentKeys.all }),
+        queryClient.invalidateQueries({ queryKey: coachDueKeys.all }),
         queryClient.invalidateQueries({ queryKey: cashTransactionKeys.all }),
       ]);
       onSuccess();
@@ -164,7 +166,7 @@ export const SubscriptionFormModal = ({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
 
-    if (!editingSubscription && !selectedClient) {
+    if (!selectedClient) {
       showToast.warning('يرجى اختيار العميل أولاً');
       return;
     }
@@ -174,20 +176,25 @@ export const SubscriptionFormModal = ({
       return;
     }
 
-    if (!editingSubscription && selectedCoach && (commissionValue === '' || commissionValue <= 0)) {
-      showToast.warning('يرجى إدخال قيمة عمولة أكبر من الصفر');
+    if (selectedCoach && (!commissionType || commissionValue === '' || commissionValue <= 0)) {
+      showToast.warning('يرجى تحديد طريقة العمولة وإدخال قيمة أكبر من الصفر');
       return;
     }
 
     const startTime = Date.parse(`${startDate}T00:00:00.000Z`);
-    const endTime = Date.parse(`${endDate}T00:00:00.000Z`);
-    if (!startDate || !endDate || !Number.isFinite(startTime) || !Number.isFinite(endTime)) {
-      showToast.warning('يرجى إدخال تاريخي بدء وانتهاء صحيحين');
+    const endTime = endDate ? Date.parse(`${endDate}T00:00:00.000Z`) : null;
+    if (!startDate || !Number.isFinite(startTime) || (endDate && !Number.isFinite(endTime))) {
+      showToast.warning('يرجى إدخال تاريخ بدء صحيح وتاريخ انتهاء صحيح أو تركه فارغاً');
       return;
     }
 
-    if (endTime < startTime) {
+    if (endTime !== null && endTime < startTime) {
       showToast.warning('تاريخ انتهاء الاشتراك لا يمكن أن يسبق تاريخ البدء');
+      return;
+    }
+
+    if (totalSessions !== '' && (!Number.isInteger(totalSessions) || totalSessions < 1)) {
+      showToast.warning('إجمالي الحصص يجب أن يكون رقماً صحيحاً أكبر من صفر أو فارغاً');
       return;
     }
 
@@ -203,14 +210,14 @@ export const SubscriptionFormModal = ({
     }
 
     let finalPayments: PaymentMethodItem[] = [];
-    if (!editingSubscription && numPaid > 0) {
+    if (numPaid > 0) {
       if (isSplit) {
         finalPayments = splitRows
           .map((r) => ({ paymentMethod: r.paymentMethod, amount: parseFloat(r.amount.toString()) || 0 }))
           .filter((r) => r.amount > 0);
         const splitTotal = finalPayments.reduce((s, r) => s + r.amount, 0);
         if (splitTotal !== numPaid) {
-          showToast.warning(`إجمالي مبالغ طرق الدفع (${splitTotal} ج.م) يجب أن يساوي المبلغ المدفوع مقدماً (${numPaid} ج.م)`);
+          showToast.warning(`إجمالي مبالغ طرق الدفع (${splitTotal} ج.م) يجب أن يساوي إجمالي المدفوع (${numPaid} ج.م)`);
           return;
         }
       } else {
@@ -219,15 +226,20 @@ export const SubscriptionFormModal = ({
     }
 
     const payload = {
+      clientId: selectedClient.id,
       clientType,
       subscriptionType,
       commissionCoachId: selectedCoach ? selectedCoach.id : null,
+      ...(selectedCoach && commissionType
+        ? { commissionType, commissionValue: Number(commissionValue) }
+        : {}),
       startDate,
-      endDate,
-      totalSessions: Number(totalSessions),
+      endDate: endDate || null,
+      totalSessions: totalSessions === '' ? null : Number(totalSessions),
       amount: numAmount,
       discountAmount: numDiscount,
       paidAmount: numPaid,
+      payments: finalPayments,
       notes: notes.trim() || null,
     };
 
@@ -236,11 +248,6 @@ export const SubscriptionFormModal = ({
     } else {
       createMutation.mutate({
         ...payload,
-        clientId: selectedClient!.id,
-        payments: finalPayments,
-        ...(selectedCoach
-          ? { commissionType, commissionValue: Number(commissionValue) }
-          : {}),
       });
     }
   };
@@ -272,7 +279,9 @@ export const SubscriptionFormModal = ({
                 {editingSubscription ? 'تعديل بيانات الاشتراك' : 'تسجيل اشتراك جديد'}
               </h3>
               <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                تحديد العميل، نوع الخطة، الحصص، والمبالغ المالية
+                {editingSubscription
+                  ? 'تعديل بيانات العميل والخطة والتواريخ والمبالغ وطرق الدفع'
+                  : 'تحديد العميل ونوع الخطة والحصص والمبالغ المالية'}
               </span>
             </div>
           </div>

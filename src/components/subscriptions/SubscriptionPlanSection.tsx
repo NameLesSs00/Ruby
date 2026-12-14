@@ -6,8 +6,8 @@ import { showToast } from '../../lib/sonner';
 interface SubscriptionPlanSectionProps {
   subscriptionType: SubscriptionType;
   setSubscriptionType: Dispatch<SetStateAction<SubscriptionType>>;
-  totalSessions: number;
-  setTotalSessions: Dispatch<SetStateAction<number>>;
+  totalSessions: number | '';
+  setTotalSessions: Dispatch<SetStateAction<number | ''>>;
   startDate: string;
   setStartDate: Dispatch<SetStateAction<string>>;
   endDate: string;
@@ -120,7 +120,7 @@ export const SubscriptionPlanSection = ({
       <div className="form-group" style={{ marginTop: '0.75rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
           <label className="form-label" htmlFor="sub-sessions" style={{ margin: 0 }}>
-            إجمالي الحصص <span style={{ color: '#ef4444' }}>*</span>
+            إجمالي الحصص (اختياري)
           </label>
           <div style={{ display: 'flex', gap: '0.3rem' }}>
             {[4, 8, 12, 16].map((cnt) => {
@@ -155,10 +155,13 @@ export const SubscriptionPlanSection = ({
           min="1"
           className="form-input"
           value={totalSessions}
-          onChange={(e) => setTotalSessions(Math.max(1, Number(e.target.value)))}
+          placeholder="اتركه فارغاً لعدد غير محدد"
+          onChange={(e) => setTotalSessions(e.target.value === '' ? '' : Math.max(1, Number(e.target.value)))}
           disabled={isSaving}
-          required
         />
+        <span style={{ display: 'block', marginTop: '0.25rem', color: '#64748b', fontSize: '0.72rem' }}>
+          اترك الحقل فارغاً لإرسال عدد الحصص كقيمة null.
+        </span>
       </div>
 
       {/* Dates Range with Presets */}
@@ -212,22 +215,38 @@ export const SubscriptionPlanSection = ({
             />
           </div>
           <div className="form-group" style={{ margin: 0 }}>
-            <label className="form-label" htmlFor="sub-end" style={{ fontSize: '0.8rem' }}>
-              تاريخ الانتهاء <span style={{ color: '#ef4444' }}>*</span>
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label className="form-label" htmlFor="sub-end" style={{ fontSize: '0.8rem' }}>
+                تاريخ الانتهاء (اختياري)
+              </label>
+              <button
+                type="button"
+                onClick={() => setEndDate('')}
+                disabled={isSaving || !endDate}
+                style={{
+                  border: 0,
+                  background: 'none',
+                  color: endDate ? '#0284c7' : '#94a3b8',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: endDate && !isSaving ? 'pointer' : 'default',
+                }}
+              >
+                مسح التاريخ
+              </button>
+            </div>
             <input
               id="sub-end"
               type="date"
               className="form-input"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              required
               disabled={isSaving}
             />
           </div>
         </div>
         <p style={{ margin: '0.45rem 0 0', color: '#64748b', fontSize: '0.75rem' }}>
-          يمكن تسجيل اشتراك سابق باختيار تاريخ البدء والانتهاء الفعليين.
+          اترك تاريخ الانتهاء فارغاً لإرساله كقيمة null. يمكن إدخال تواريخ سابقة عند الحاجة.
         </p>
       </div>
     </div>

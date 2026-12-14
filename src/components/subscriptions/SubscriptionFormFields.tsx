@@ -25,8 +25,8 @@ interface Props {
   setClientType: Dispatch<SetStateAction<ClientType>>;
   selectedCoach: SelectOption | null;
   setSelectedCoach: Dispatch<SetStateAction<SelectOption | null>>;
-  commissionType: CoachCommissionType;
-  setCommissionType: Dispatch<SetStateAction<CoachCommissionType>>;
+  commissionType: CoachCommissionType | '';
+  setCommissionType: Dispatch<SetStateAction<CoachCommissionType | ''>>;
   commissionValue: number | '';
   setCommissionValue: Dispatch<SetStateAction<number | ''>>;
   subscriptionType: SubscriptionType;
@@ -35,8 +35,8 @@ interface Props {
   setStartDate: Dispatch<SetStateAction<string>>;
   endDate: string;
   setEndDate: Dispatch<SetStateAction<string>>;
-  totalSessions: number;
-  setTotalSessions: Dispatch<SetStateAction<number>>;
+  totalSessions: number | '';
+  setTotalSessions: Dispatch<SetStateAction<number | ''>>;
   amount: number | '';
   setAmount: Dispatch<SetStateAction<number | ''>>;
   discountAmount: number | '';
@@ -152,33 +152,16 @@ export const SubscriptionFormFields = ({
           <span>بيانات العميل والكادر التدريبي</span>
         </div>
 
-        {!editingSubscription ? (
-          <AsyncSearchableSelect
-            label="اختيار العميل"
-            placeholder="ابحث باسم العميل، الهاتف، أو كود الباركود..."
-            selectedItem={selectedClient}
-            onChange={(opt) => setSelectedClient(opt)}
-            loadOptions={loadClients}
-            required
-            disabled={isSaving}
-            helperText="يمكنك البحث في قاعدة بيانات جميع العملاء فور كتابة الاسم أو الرقم"
-          />
-        ) : (
-          <div
-            style={{
-              padding: '0.75rem',
-              backgroundColor: '#f8fafc',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid #e2e8f0',
-              marginBottom: '0.75rem',
-            }}
-          >
-            <span style={{ color: '#64748b', fontSize: '0.85rem' }}>العميل المشترك: </span>
-            <strong style={{ color: '#0d1527', fontSize: '0.95rem' }}>
-              {editingSubscription.clientName}
-            </strong>
-          </div>
-        )}
+        <AsyncSearchableSelect
+          label="اختيار العميل"
+          placeholder="ابحث باسم العميل، الهاتف، أو كود الباركود..."
+          selectedItem={selectedClient}
+          onChange={(opt) => setSelectedClient(opt)}
+          loadOptions={loadClients}
+          required
+          disabled={isSaving}
+          helperText="يمكنك تغيير العميل المرتبط بالاشتراك"
+        />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '0.75rem' }}>
           <div className="form-group">
@@ -205,26 +188,11 @@ export const SubscriptionFormFields = ({
             onChange={(opt) => setSelectedCoach(opt)}
             loadOptions={loadCoaches}
             required={clientType === 'External'}
-            disabled={isSaving || Boolean(editingSubscription)}
+            disabled={isSaving}
           />
         </div>
 
-        {editingSubscription ? (
-          <div
-            role="note"
-            style={{
-              marginTop: '0.75rem',
-              padding: '0.65rem 0.75rem',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: '#fffbeb',
-              border: '1px solid #fde68a',
-              color: '#92400e',
-              fontSize: '0.8rem',
-            }}
-          >
-            تعديل إعداد العمولة غير متاح لهذا الاشتراك؛ واجهة API الحالية تقبل نوع العمولة وقيمتها عند إنشاء الاشتراك فقط.
-          </div>
-        ) : selectedCoach ? (
+        {selectedCoach ? (
           <div
             style={{
               display: 'grid',
@@ -242,9 +210,10 @@ export const SubscriptionFormFields = ({
                 className="select-filter"
                 style={{ width: '100%' }}
                 value={commissionType}
-                onChange={(e) => setCommissionType(e.target.value as CoachCommissionType)}
+                onChange={(e) => setCommissionType(e.target.value as CoachCommissionType | '')}
                 disabled={isSaving}
               >
+                <option value="">اختر طريقة العمولة</option>
                 <option value="Percentage">نسبة مئوية</option>
                 <option value="Value">مبلغ ثابت</option>
               </select>
@@ -271,7 +240,7 @@ export const SubscriptionFormFields = ({
               />
             </div>
 
-            {commissionValue !== '' && commissionValue > 0 && (
+            {commissionType && commissionValue !== '' && commissionValue > 0 && (
               <div
                 style={{
                   gridColumn: '1 / -1',
@@ -287,6 +256,22 @@ export const SubscriptionFormFields = ({
             )}
           </div>
         ) : null}
+        {editingSubscription && selectedCoach && (!commissionType || commissionValue === '') && (
+          <div
+            role="note"
+            style={{
+              marginTop: '0.6rem',
+              padding: '0.65rem 0.75rem',
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: '#fffbeb',
+              border: '1px solid #fde68a',
+              color: '#92400e',
+              fontSize: '0.8rem',
+            }}
+          >
+            أعد تحديد نوع العمولة وقيمتها قبل الحفظ؛ بيانات الاشتراك الحالية لا تتضمن الإعداد المحفوظ.
+          </div>
+        )}
       </div>
 
       {/* ── Section 2: Subscription Plan & Dates ── */}
