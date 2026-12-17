@@ -56,11 +56,11 @@ export const AssignmentFormModal = ({
       setSelectedSubscription({
         id: defaultSubscription.id,
         label: `${defaultSubscription.clientName} (اشتراك #${defaultSubscription.id})`,
-        subLabel: `من ${defaultSubscription.startDate?.slice(0, 10)} إلى ${defaultSubscription.endDate?.slice(0, 10)}`,
+        subLabel: `من ${defaultSubscription.startDate?.slice(0, 10)} إلى ${defaultSubscription.endDate?.slice(0, 10) || 'مفتوح'}`,
         tag: defaultSubscription.status === 'Active' ? 'نشط' : defaultSubscription.status,
       });
       setStartDate(defaultSubscription.startDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
-      setEndDate(defaultSubscription.endDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
+      setEndDate(defaultSubscription.endDate?.slice(0, 10) || '');
     } else if (targetSubId) {
       setSelectedSubscription({ id: targetSubId, label: `اشتراك #${targetSubId}` });
       subscriptionsApi.getById(targetSubId).then((sub) => {
@@ -68,19 +68,20 @@ export const AssignmentFormModal = ({
         setSelectedSubscription({
           id: sub.id,
           label: `${sub.clientName} (اشتراك #${sub.id})`,
-          subLabel: `من ${sub.startDate?.slice(0, 10)} إلى ${sub.endDate?.slice(0, 10)}`,
+          subLabel: `من ${sub.startDate?.slice(0, 10)} إلى ${sub.endDate?.slice(0, 10) || 'مفتوح'}`,
           tag: sub.status === 'Active' ? 'نشط' : sub.status,
         });
         if (!editingAssignment) {
           if (sub.startDate) setStartDate(sub.startDate.slice(0, 10));
-          if (sub.endDate) setEndDate(sub.endDate.slice(0, 10));
+          setEndDate(sub.endDate?.slice(0, 10) || '');
         }
       }).catch(() => {});
     } else {
       setSelectedSubscription(null);
-      const today = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       setStartDate(today);
-      setEndDate(today);
+      setEndDate('');
     }
 
     if (editingAssignment) {
@@ -134,7 +135,7 @@ export const AssignmentFormModal = ({
         .then((sub) => {
           if (sub) {
             if (sub.startDate) setStartDate(sub.startDate.slice(0, 10));
-            if (sub.endDate) setEndDate(sub.endDate.slice(0, 10));
+            setEndDate(sub.endDate?.slice(0, 10) || '');
           }
         })
         .catch(() => {});
@@ -154,12 +155,17 @@ export const AssignmentFormModal = ({
       return;
     }
 
-    if (!startDate || !endDate) {
-      showToast.warning('يرجى تحديد تاريخ البدء وتاريخ الانتهاء');
+    if (!startDate) {
+      showToast.warning('يرجى تحديد تاريخ بدء التعيين');
       return;
     }
 
-    if (new Date(endDate) < new Date(startDate)) {
+    if (endDate && !Number.isFinite(Date.parse(`${endDate}T00:00:00`))) {
+      showToast.warning('يرجى إدخال تاريخ انتهاء صحيح أو تركه فارغاً');
+      return;
+    }
+
+    if (endDate && new Date(endDate) < new Date(startDate)) {
       showToast.warning('تاريخ الانتهاء لا يمكن أن يكون قبل تاريخ البدء');
       return;
     }
@@ -169,7 +175,7 @@ export const AssignmentFormModal = ({
       coachId: assigneeType === 'coach' ? selectedStaff.id : null,
       employeeId: assigneeType === 'employee' ? selectedStaff.id : null,
       startDate,
-      endDate,
+      endDate: endDate || null,
       notes: notes.trim() || null,
     });
   };
@@ -292,17 +298,29 @@ export const AssignmentFormModal = ({
                 />
               </div>
               <div className="form-group">
-                <label className="form-label required">تاريخ انتهاء التعيين</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label className="form-label">تاريخ انتهاء التعيين (اختياري)</label>
+                  <button
+                    type="button"
+                    onClick={() => setEndDate('')}
+                    disabled={mutation.isPending || !endDate}
+                    style={{ border: 0, background: 'none', color: endDate ? '#0284c7' : '#94a3b8', fontSize: '0.72rem', fontWeight: 700, cursor: endDate && !mutation.isPending ? 'pointer' : 'default' }}
+                  >
+                    مسح
+                  </button>
+                </div>
                 <input
                   type="date"
                   className="form-input"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  required
                   disabled={mutation.isPending}
                 />
               </div>
             </div>
+            <p style={{ margin: '-0.4rem 0 0', color: '#64748b', fontSize: '0.75rem' }}>
+              اتركه فارغاً إذا لم يكن للتعيين تاريخ انتهاء.
+            </p>
 
             {/* Notes */}
             <div className="form-group">

@@ -147,7 +147,7 @@ export const SubscriptionAssignmentsTable = ({
                   <td style={{ whiteSpace: 'nowrap', fontSize: '0.85rem', color: '#334155' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Calendar size={13} color="#94a3b8" />
-                      {item.endDate ? item.endDate.slice(0, 10) : '—'}
+                      {item.endDate ? item.endDate.slice(0, 10) : 'مفتوح'}
                     </span>
                   </td>
 

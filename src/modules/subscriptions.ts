@@ -92,7 +92,7 @@ export interface SubscriptionCoachAssignment {
   employeeId: number | null;
   employeeName: string | null;
   startDate: string;
-  endDate: string;
+  endDate: string | null;
   notes: string | null;
 }
 
@@ -109,7 +109,7 @@ export interface CreateCoachAssignmentPayload {
   coachId: number | null;
   employeeId: number | null;
   startDate: string;
-  endDate: string;
+  endDate: string | null;
   notes?: string | null;
 }
 

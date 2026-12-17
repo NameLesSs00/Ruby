@@ -45,7 +45,7 @@ export const AssignmentStaffSection = ({
             }}
           >
             <Award size={16} />
-            <span>مدرب أكاديمية</span>
+            <span>مدرب</span>
           </button>
 
           <button
@@ -67,7 +67,7 @@ export const AssignmentStaffSection = ({
             }}
           >
             <Briefcase size={16} />
-            <span>موظف إشرافي</span>
+            <span>موظف</span>
           </button>
         </div>
       </div>

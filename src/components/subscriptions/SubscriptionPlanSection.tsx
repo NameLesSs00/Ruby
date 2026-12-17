@@ -26,7 +26,7 @@ export const SubscriptionPlanSection = ({
   setEndDate,
   isSaving,
 }: SubscriptionPlanSectionProps) => {
-  const durationOptions = Array.from({ length: 52 }, (_, index) => index + 1);
+  const durationOptions = Array.from({ length: 12 }, (_, index) => index + 1);
   const startTime = startDate ? Date.parse(`${startDate}T00:00:00.000Z`) : NaN;
   const endTime = endDate ? Date.parse(`${endDate}T00:00:00.000Z`) : NaN;
   const durationInDays = (endTime - startTime) / (24 * 60 * 60 * 1000);

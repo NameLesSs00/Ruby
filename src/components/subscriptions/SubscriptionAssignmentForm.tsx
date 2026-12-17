@@ -30,7 +30,7 @@ export const SubscriptionAssignmentForm = ({
     subscription.startDate?.slice(0, 10) || new Date().toISOString().slice(0, 10)
   );
   const [endDate, setEndDate] = useState(
-    subscription.endDate?.slice(0, 10) || new Date().toISOString().slice(0, 10)
+    subscription.endDate?.slice(0, 10) || ''
   );
   const [notes, setNotes] = useState('');
 
@@ -89,12 +89,27 @@ export const SubscriptionAssignmentForm = ({
       return;
     }
 
+    if (!startDate) {
+      showToast.warning('يرجى تحديد تاريخ بدء التعيين');
+      return;
+    }
+
+    if (endDate && !Number.isFinite(Date.parse(`${endDate}T00:00:00`))) {
+      showToast.warning('يرجى إدخال تاريخ انتهاء صحيح أو تركه فارغاً');
+      return;
+    }
+
+    if (endDate && new Date(endDate) < new Date(startDate)) {
+      showToast.warning('تاريخ الانتهاء لا يمكن أن يكون قبل تاريخ البدء');
+      return;
+    }
+
     createMutation.mutate({
       subscriptionId: subscription.id,
       coachId: assigneeType === 'coach' ? selectedStaff.id : null,
       employeeId: assigneeType === 'employee' ? selectedStaff.id : null,
       startDate,
-      endDate,
+      endDate: endDate || null,
       notes: notes.trim() || null,
     });
   };
@@ -160,7 +175,7 @@ export const SubscriptionAssignmentForm = ({
             }}
           >
             <Award size={16} />
-            <span>مدرب (Coach)</span>
+            <span>مدرب</span>
           </button>
 
           <button
@@ -186,7 +201,7 @@ export const SubscriptionAssignmentForm = ({
             }}
           >
             <Briefcase size={16} />
-            <span>موظف (Employee)</span>
+            <span>موظف</span>
           </button>
         </div>
       </div>
@@ -223,20 +238,32 @@ export const SubscriptionAssignmentForm = ({
           />
         </div>
         <div className="form-group" style={{ margin: 0 }}>
-          <label className="form-label" htmlFor="assign-end" style={{ fontSize: '0.8rem' }}>
-            تاريخ الانتهاء <span style={{ color: '#ef4444' }}>*</span>
-          </label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label className="form-label" htmlFor="assign-end" style={{ fontSize: '0.8rem' }}>
+              تاريخ الانتهاء (اختياري)
+            </label>
+            <button
+              type="button"
+              onClick={() => setEndDate('')}
+              disabled={createMutation.isPending || !endDate}
+              style={{ border: 0, background: 'none', color: endDate ? '#0284c7' : '#94a3b8', fontSize: '0.72rem', fontWeight: 700, cursor: endDate && !createMutation.isPending ? 'pointer' : 'default' }}
+            >
+              مسح
+            </button>
+          </div>
           <input
             id="assign-end"
             type="date"
             className="form-input"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            required
             disabled={createMutation.isPending}
           />
         </div>
       </div>
+      <p style={{ margin: '-0.4rem 0 0', color: '#64748b', fontSize: '0.75rem' }}>
+        اتركه فارغاً إذا لم يكن للتعيين تاريخ انتهاء.
+      </p>
 
       {/* Notes */}
       <div className="form-group" style={{ marginTop: '0.75rem', marginBottom: '1rem' }}>
