@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   DollarSign,
   User,
+  Edit2,
 } from 'lucide-react';
 import type { CoachDue } from '../../modules/coachDues';
 import { PaginationBar } from '../ui/PaginationBar';
@@ -17,6 +18,7 @@ interface CoachDuesTableProps {
   totalCount: number;
   onPageChange: (page: number) => void;
   onPayDue: (due: CoachDue) => void;
+  onEditDue: (due: CoachDue) => void;
 }
 
 export const CoachDuesTable = ({
@@ -28,6 +30,7 @@ export const CoachDuesTable = ({
   totalCount,
   onPageChange,
   onPayDue,
+  onEditDue,
 }: CoachDuesTableProps) => {
   return (
     <div className="data-table-wrapper" style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -171,15 +174,31 @@ export const CoachDuesTable = ({
                     {item.description || '—'}
                   </td>
 
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.85rem', color: '#64748b' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <Calendar size={13} color="#94a3b8" />
-                      {dateFormatted}
-                    </span>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.82rem', color: '#64748b' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <Calendar size={13} color="#94a3b8" />
+                        {dateFormatted}
+                      </span>
+                      {item.subscriptionStartDate && (
+                        <span style={{ fontSize: '0.72rem', color: '#0284c7', fontWeight: 600 }}>
+                          بداية الاشتراك: {item.subscriptionStartDate.slice(0, 10)}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <div className="table-actions" style={{ justifyContent: 'center' }}>
+                    <div className="table-actions" style={{ justifyContent: 'center', gap: '0.35rem' }}>
+                      <button
+                        type="button"
+                        className="btn-icon-action"
+                        title="تعديل المستحق وتاريخ الإنشاء"
+                        onClick={() => onEditDue(item)}
+                      >
+                        <Edit2 size={15} />
+                      </button>
+
                       {item.remainingAmount > 0 ? (
                         <button
                           type="button"
@@ -209,7 +228,7 @@ export const CoachDuesTable = ({
                           }}
                         >
                           <CheckCircle2 size={14} />
-                          <span>تم السداد بالكامل</span>
+                          <span>تم السداد</span>
                         </span>
                       )}
                     </div>

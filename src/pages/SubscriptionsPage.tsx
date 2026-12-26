@@ -14,6 +14,7 @@ import { SubscriptionCancellationsTab } from '../components/subscriptions/Subscr
 import { SubscriptionFormModal } from '../components/subscriptions/SubscriptionFormModal';
 import { SubscriptionDeleteModal } from '../components/subscriptions/SubscriptionDeleteModal';
 import { CancelSubscriptionModal } from '../components/subscriptions/CancelSubscriptionModal';
+import { TerminateSubscriptionModal } from '../components/subscriptions/TerminateSubscriptionModal';
 import { RecordSubscriptionPaymentModal } from '../components/subscriptions/RecordSubscriptionPaymentModal';
 import { SubscriptionAssignmentsModal } from '../components/subscriptions/SubscriptionAssignmentsModal';
 
@@ -26,6 +27,10 @@ export const SubscriptionsPage = () => {
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [deletingSubscription, setDeletingSubscription] = useState<Subscription | null>(null);
   const [cancellingSubscription, setCancellingSubscription] = useState<Subscription | null>(null);
+  const [terminationAction, setTerminationAction] = useState<{
+    subscription: Subscription;
+    isTerminated: boolean;
+  } | null>(null);
   const [payingSubscription, setPayingSubscription] = useState<Subscription | null>(null);
   const [payingDuePayment, setPayingDuePayment] = useState<SubscriptionDuePayment | null>(null);
   const [assignmentSubscription, setAssignmentSubscription] = useState<Subscription | null>(null);
@@ -123,6 +128,9 @@ export const SubscriptionsPage = () => {
           onRecordPayment={(sub) => setPayingSubscription(sub)}
           onManageAssignments={(sub) => setAssignmentSubscription(sub)}
           onCancelSubscription={(sub) => setCancellingSubscription(sub)}
+          onToggleTermination={(subscription, isTerminated) =>
+            setTerminationAction({ subscription, isTerminated })
+          }
         />
       )}
       {activeTab === 'assignments' && <SubscriptionAssignmentsTab />}
@@ -156,6 +164,15 @@ export const SubscriptionsPage = () => {
         onClose={() => setCancellingSubscription(null)}
         onSuccess={() => {
           setCancellingSubscription(null);
+          refreshSubscriptions();
+        }}
+      />
+      <TerminateSubscriptionModal
+        subscription={terminationAction?.subscription ?? null}
+        targetTerminated={terminationAction?.isTerminated ?? true}
+        onClose={() => setTerminationAction(null)}
+        onSuccess={() => {
+          setTerminationAction(null);
           refreshSubscriptions();
         }}
       />

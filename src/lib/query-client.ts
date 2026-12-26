@@ -20,6 +20,8 @@ export const queryClient = new QueryClient({
       }
     },
     onError: (error, _variables, _context, mutation) => {
+      const code = (error as { code?: string })?.code;
+      if (code === 'ERR_CANCELED') return;
       // Safety net: only trigger global toast if the specific mutation did not declare an onError handler
       if (!mutation.options.onError) {
         showToast.apiError(error, 'حدث خطأ أثناء تنفيذ العملية');
@@ -31,7 +33,15 @@ export const queryClient = new QueryClient({
       staleTime: 0, // Ensure tables and tabs always fetch the latest server data on mount/invalidation
       refetchOnMount: 'always', // Always pull fresh data when a screen/tab mounts
       gcTime: 1000 * 60 * 30, // 30 minutes in memory cache for instant render
-      retry: 1,
+      retry: (failureCount, error) => {
+        const axiosErr = error as { code?: string; response?: { status?: number } };
+        if (axiosErr?.code === 'ERR_CANCELED') return false;
+        const status = axiosErr?.response?.status;
+        // Do not retry 4xx client errors
+        if (status && status >= 400 && status < 500) return false;
+        return failureCount < 2;
+      },
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 4000),
       refetchOnWindowFocus: false,
     },
   },

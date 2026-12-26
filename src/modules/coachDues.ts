@@ -18,6 +18,7 @@ export interface CoachDue {
   remainingAmount: number;
   description: string;
   createdAt: string;
+  subscriptionStartDate?: string | null;
 }
 
 export interface CoachDueListResponse {
@@ -50,8 +51,17 @@ export interface CreateCoachDuePayload {
   description: string;
 }
 
+export interface UpdateCoachDuePayload {
+  coachId: number;
+  amount: number;
+  description: string;
+  createdAt: string;
+}
+
 export interface CoachDueQueryParams {
   coachId?: number;
+  fromDate?: string;
+  toDate?: string;
   page?: number;
   pageSize?: number;
 }
@@ -59,6 +69,23 @@ export interface CoachDueQueryParams {
 export interface CoachDueReportQueryParams extends CoachDueQueryParams {
   fromDate?: string;
   toDate?: string;
+}
+
+export interface CoachDueFinancialReportParams {
+  coachId: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface CoachDueFinancialReport {
+  coachId: number;
+  coachName: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+  totalDuesCount: number;
+  totalDuesAmount: number;
+  totalPaidAmount: number;
+  totalRemainingAmount: number;
 }
 
 // ==========================================
@@ -123,6 +150,9 @@ export const coachDueKeys = {
   list: (params?: CoachDueQueryParams) => [...coachDueKeys.lists(), params] as const,
   reports: () => [...coachDueKeys.all, 'report'] as const,
   report: (params?: CoachDueReportQueryParams) => [...coachDueKeys.reports(), params] as const,
+  financialReports: () => [...coachDueKeys.all, 'financial-report'] as const,
+  financialReport: (params: CoachDueFinancialReportParams) =>
+    [...coachDueKeys.financialReports(), params] as const,
   details: () => [...coachDueKeys.all, 'detail'] as const,
   detail: (id: number) => [...coachDueKeys.details(), id] as const,
 };
@@ -139,11 +169,50 @@ export const coachPaymentKeys = {
 // API Services
 // ==========================================
 
+const downloadCoachDueReportBlob = async (
+  urlPath: string,
+  params: CoachDueFinancialReportParams,
+  defaultFilename: string
+): Promise<void> => {
+  const response = await apiClient.get(urlPath, {
+    params: {
+      CoachId: params.coachId,
+      FromDate: params.fromDate || undefined,
+      ToDate: params.toDate || undefined,
+    },
+    responseType: 'blob',
+  });
+
+  const disposition = response.headers['content-disposition'];
+  let filename = defaultFilename;
+  if (disposition) {
+    const match = disposition.match(/filename\*?=(?:UTF-8'')?([^;]+)/i);
+    if (match && match[1]) {
+      filename = decodeURIComponent(match[1].replace(/['"]/g, '').trim());
+    }
+  }
+
+  const contentType = response.headers['content-type']
+    ? String(response.headers['content-type'])
+    : 'application/octet-stream';
+  const blob = new Blob([response.data], { type: contentType });
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+};
+
 export const coachDuesApi = {
   getAll: async (params?: CoachDueQueryParams): Promise<CoachDueListResponse> => {
     const res = await apiClient.get<CoachDueListResponse>('/api/coachdues', {
       params: {
         coachId: params?.coachId || undefined,
+        fromDate: params?.fromDate || undefined,
+        toDate: params?.toDate || undefined,
         page: params?.page ?? 1,
         pageSize: params?.pageSize ?? 20,
       },
@@ -164,6 +233,35 @@ export const coachDuesApi = {
     return res.data;
   },
 
+  getFinancialReport: async (
+    params: CoachDueFinancialReportParams
+  ): Promise<CoachDueFinancialReport> => {
+    const res = await apiClient.get<CoachDueFinancialReport>('/api/coachdues/financial-report', {
+      params: {
+        CoachId: params.coachId,
+        FromDate: params.fromDate || undefined,
+        ToDate: params.toDate || undefined,
+      },
+    });
+    return res.data;
+  },
+
+  downloadFinancialReportPdf: (params: CoachDueFinancialReportParams): Promise<void> => {
+    return downloadCoachDueReportBlob(
+      '/api/coachdues/financial-report/pdf',
+      params,
+      `CoachDuesFinancialReport_${params.coachId}.pdf`
+    );
+  },
+
+  downloadFinancialReportExcel: (params: CoachDueFinancialReportParams): Promise<void> => {
+    return downloadCoachDueReportBlob(
+      '/api/coachdues/financial-report/excel',
+      params,
+      `CoachDuesFinancialReport_${params.coachId}.xlsx`
+    );
+  },
+
   getById: async (id: number): Promise<CoachDue> => {
     const res = await apiClient.get<CoachDue>(`/api/coachdues/${id}`);
     return res.data;
@@ -171,6 +269,11 @@ export const coachDuesApi = {
 
   create: async (payload: CreateCoachDuePayload): Promise<ApiResponse<CoachDue>> => {
     const res = await apiClient.post<ApiResponse<CoachDue>>('/api/coachdues', payload);
+    return res.data;
+  },
+
+  update: async (id: number, payload: UpdateCoachDuePayload): Promise<ApiResponse<CoachDue>> => {
+    const res = await apiClient.put<ApiResponse<CoachDue>>(`/api/coachdues/${id}`, payload);
     return res.data;
   },
 };

@@ -43,8 +43,8 @@ export const ClientAttendanceCard = ({
   onReset,
 }: ClientAttendanceCardProps) => {
   const allSubs = clientData.subscriptions || [];
-  const activeSubs = allSubs.filter((s) => s.status === 'Active');
-  const inactiveSubs = allSubs.filter((s) => s.status !== 'Active');
+  const activeSubs = allSubs.filter((s) => s.status === 'Active' && !s.isTerminated);
+  const inactiveSubs = allSubs.filter((s) => s.status !== 'Active' || Boolean(s.isTerminated));
 
   return (
     <div

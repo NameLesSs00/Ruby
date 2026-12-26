@@ -7,6 +7,8 @@ import {
   CreditCard,
   UserCheck,
   Ban,
+  PowerOff,
+  RotateCcw,
 } from 'lucide-react';
 import {
   type Subscription,
@@ -27,6 +29,7 @@ interface SubscriptionsTableProps {
   onRecordPayment?: (subscription: Subscription) => void;
   onManageAssignments?: (subscription: Subscription) => void;
   onCancelSubscription?: (subscription: Subscription) => void;
+  onToggleTermination?: (subscription: Subscription, isTerminated: boolean) => void;
 }
 
 function fmt(val: number) {
@@ -42,6 +45,7 @@ export const SubscriptionsTable = ({
   onRecordPayment,
   onManageAssignments,
   onCancelSubscription,
+  onToggleTermination,
 }: SubscriptionsTableProps) => {
   return (
     <div className="data-table-wrapper">
@@ -182,9 +186,26 @@ export const SubscriptionsTable = ({
                     </span>
                   </td>
                   <td>
-                    <span className={`status-badge ${subscriptionStatusBadgeClass(sub.status)}`}>
-                      {subscriptionStatusLabel(sub.status)}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+                      <span className={`status-badge ${subscriptionStatusBadgeClass(sub.status)}`}>
+                        {subscriptionStatusLabel(sub.status)}
+                      </span>
+                      {sub.isTerminated && (
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                            backgroundColor: '#fff7ed',
+                            color: '#c2410c',
+                            border: '1px solid #fed7aa',
+                          }}
+                        >
+                          موقوف (منتهي)
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <div className="table-actions" style={{ justifyContent: 'center', gap: '0.35rem' }}>
@@ -210,6 +231,30 @@ export const SubscriptionsTable = ({
                         >
                           <UserCheck size={15} />
                         </button>
+                      )}
+
+                      {onToggleTermination && sub.status !== 'Cancelled' && (
+                        sub.isTerminated || sub.status === 'Expired' ? (
+                          <button
+                            type="button"
+                            className="btn-icon-action"
+                            title="إعادة تفعيل الاشتراك"
+                            onClick={() => onToggleTermination(sub, false)}
+                            style={{ color: '#059669', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0' }}
+                          >
+                            <RotateCcw size={15} />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-icon-action"
+                            title="إنهاء الاشتراك (منع الحضور مع الاحتفاظ بالمديونيات)"
+                            onClick={() => onToggleTermination(sub, true)}
+                            style={{ color: '#ea580c', backgroundColor: '#fff7ed', border: '1px solid #fed7aa' }}
+                          >
+                            <PowerOff size={15} />
+                          </button>
+                        )
                       )}
 
                       {onCancelSubscription && sub.status !== 'Cancelled' && (

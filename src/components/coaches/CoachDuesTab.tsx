@@ -20,15 +20,20 @@ import {
 } from '../ui/AsyncSearchableSelect';
 import { CoachDuesTable } from './CoachDuesTable';
 import { CreateCoachDueModal } from './CreateCoachDueModal';
+import { EditCoachDueModal } from './EditCoachDueModal';
 import { RecordCoachPaymentModal } from './RecordCoachPaymentModal';
+import { CoachDueFinancialReportBar } from './CoachDueFinancialReportBar';
 
 export const CoachDuesTab = () => {
   const [page, setPage] = useState(1);
   const pageSize = 15;
   const [filterCoach, setFilterCoach] = useState<SelectOption | null>(null);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingDue, setEditingDue] = useState<CoachDue | null>(null);
   const [payingDue, setPayingDue] = useState<CoachDue | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -36,12 +41,16 @@ export const CoachDuesTab = () => {
       page,
       pageSize,
       coachId: filterCoach ? filterCoach.id : undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
     }),
     queryFn: () =>
       coachDuesApi.getReport({
         page,
         pageSize,
         coachId: filterCoach ? filterCoach.id : undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
       }),
   });
 
@@ -76,10 +85,12 @@ export const CoachDuesTab = () => {
     }));
   };
 
-  const hasActiveFilters = Boolean(filterCoach || searchTerm);
+  const hasActiveFilters = Boolean(filterCoach || fromDate || toDate || searchTerm);
 
   const resetFilters = () => {
     setFilterCoach(null);
+    setFromDate('');
+    setToDate('');
     setSearchTerm('');
     setPage(1);
   };
@@ -172,7 +183,7 @@ export const CoachDuesTab = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', flex: 1 }}>
-          <div style={{ minWidth: 220, flex: 1 }}>
+          <div style={{ minWidth: 220, flex: '1 1 220px' }}>
             <AsyncSearchableSelect
               selectedItem={filterCoach}
               onChange={(val) => {
@@ -184,7 +195,41 @@ export const CoachDuesTab = () => {
             />
           </div>
 
-          <div style={{ position: 'relative', minWidth: 220, flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
+              من:
+            </label>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+              className="form-input"
+              style={{ width: 150, padding: '0.45rem 0.6rem', fontSize: '0.84rem' }}
+              title="تاريخ البداية (حسب بداية الاشتراك للمستحق المرتبط باشتراك، أو تاريخ الإنشاء للمستحق المستقل)"
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
+              إلى:
+            </label>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              className="form-input"
+              style={{ width: 150, padding: '0.45rem 0.6rem', fontSize: '0.84rem' }}
+              title="تاريخ النهاية"
+            />
+          </div>
+
+          <div style={{ position: 'relative', minWidth: 180, flex: '1 1 180px' }}>
             <Search
               size={16}
               color="#94a3b8"
@@ -229,6 +274,14 @@ export const CoachDuesTab = () => {
         </button>
       </div>
 
+      {/* Coach Financial Summary & PDF/Excel Export Bar */}
+      <CoachDueFinancialReportBar
+        coachId={filterCoach?.id}
+        coachName={filterCoach?.label}
+        fromDate={fromDate}
+        toDate={toDate}
+      />
+
       {/* Dues Table */}
       <CoachDuesTable
         items={filteredItems}
@@ -239,6 +292,7 @@ export const CoachDuesTab = () => {
         totalCount={totalCount}
         onPageChange={setPage}
         onPayDue={setPayingDue}
+        onEditDue={setEditingDue}
       />
 
       {/* Create Coach Due Modal */}
@@ -247,6 +301,13 @@ export const CoachDuesTab = () => {
         defaultCoachId={filterCoach ? filterCoach.id : undefined}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={() => setIsCreateModalOpen(false)}
+      />
+
+      {/* Edit Coach Due Modal */}
+      <EditCoachDueModal
+        due={editingDue}
+        onClose={() => setEditingDue(null)}
+        onSuccess={() => setEditingDue(null)}
       />
 
       {/* Record Payment Modal */}

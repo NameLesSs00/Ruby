@@ -24,7 +24,7 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
     'Accept-Language': 'ar',
   },
-  timeout: 20000,
+  timeout: 60000,
 });
 
 export const getStoredTokens = (): AuthTokens | null => {
@@ -66,13 +66,6 @@ apiClient.interceptors.request.use(
       delete config.headers['Content-Type'];
     }
 
-    // Defeat any browser/proxy caching of GET (list/detail) responses so tables
-    // always receive fresh server data after a mutation triggers a refetch.
-    if (config.method?.toLowerCase() === 'get' && config.headers) {
-      config.headers['Cache-Control'] = 'no-cache';
-      config.headers['Pragma'] = 'no-cache';
-    }
-
     return config;
   },
   (error) => Promise.reject(error)
@@ -95,10 +88,43 @@ const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue = [];
 };
 
+const MAX_TRANSIENT_RETRIES = 2;
+
+const isTransientNetworkError = (error: AxiosError): boolean => {
+  if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+    return false;
+  }
+  const status = error.response?.status;
+  if (!error.response) {
+    return true;
+  }
+  return status === 502 || status === 503 || status === 504;
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean; _networkRetryCount?: number })
+      | undefined;
+
+    if (!originalRequest) {
+      return Promise.reject(error);
+    }
+
+    // Automatically retry safe GET requests on transient network drops / IIS cold-start timeouts
+    const method = originalRequest.method?.toLowerCase();
+    const retryCount = originalRequest._networkRetryCount ?? 0;
+    if (
+      method === 'get' &&
+      isTransientNetworkError(error) &&
+      retryCount < MAX_TRANSIENT_RETRIES
+    ) {
+      originalRequest._networkRetryCount = retryCount + 1;
+      const delayMs = retryCount === 0 ? 700 : 1500;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return apiClient(originalRequest);
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Don't intercept 401 for login/refresh requests themselves
@@ -134,7 +160,7 @@ apiClient.interceptors.response.use(
         const response = await axios.post<AuthTokens>(
           `${BASE_URL}/api/auth/refresh`,
           { refreshToken: tokens.refreshToken },
-          { headers: { 'Content-Type': 'application/json' } }
+          { headers: { 'Content-Type': 'application/json' }, timeout: 30000 }
         );
 
         const newTokens = response.data;
@@ -148,7 +174,12 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        redirectToLogin();
+        // Only force logout when the refresh token is actually rejected by the server (400/401/403),
+        // not when a temporary network glitch interrupts the refresh call.
+        const refreshStatus = (refreshError as AxiosError)?.response?.status;
+        if (refreshStatus === 400 || refreshStatus === 401 || refreshStatus === 403) {
+          redirectToLogin();
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
