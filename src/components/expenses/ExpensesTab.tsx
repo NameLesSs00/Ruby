@@ -22,6 +22,8 @@ export const ExpensesTab = () => {
   const [page, setPage] = useState(1);
   const pageSize = 15;
   const [searchTerm, setSearchTerm] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   // Modals state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -29,8 +31,8 @@ export const ExpensesTab = () => {
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: expenseKeys.list({ page, pageSize, search: searchTerm }),
-    queryFn: () => expensesApi.getAll({ page, pageSize, search: searchTerm }),
+    queryKey: expenseKeys.list({ page, pageSize, search: searchTerm, fromDate, toDate }),
+    queryFn: () => expensesApi.getAll({ page, pageSize, search: searchTerm, fromDate, toDate }),
   });
 
   const rawItems = data?.items || [];
@@ -208,6 +210,32 @@ export const ExpensesTab = () => {
               style={{ paddingInlineEnd: '2.25rem' }}
             />
           </div>
+
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            className="form-input"
+            aria-label="من تاريخ المصروف"
+            title="من تاريخ"
+            style={{ width: 150 }}
+          />
+
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            className="form-input"
+            aria-label="إلى تاريخ المصروف"
+            title="إلى تاريخ"
+            style={{ width: 150 }}
+          />
         </div>
 
         <button

@@ -34,6 +34,7 @@ export const RecordCoachPaymentModal = ({
   const [selectedDueId, setSelectedDueId] = useState<number | null>(null);
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
+  const [createdAt, setCreatedAt] = useState('');
 
   const { data: coachDuesData, isLoading: isLoadingDues } = useQuery({
     queryKey: coachDueKeys.list({ coachId: selectedCoach?.id, page: 1, pageSize: 50 }),
@@ -49,6 +50,7 @@ export const RecordCoachPaymentModal = ({
     setSelectedDueId(initialCoachDueId || null);
     setAmount(initialRemainingAmount ? initialRemainingAmount.toString() : '');
     setNotes('');
+    setCreatedAt('');
 
     if (initialCoachId) {
       coachesApi.getById(initialCoachId)
@@ -102,7 +104,8 @@ export const RecordCoachPaymentModal = ({
     e.preventDefault();
     if (!selectedCoach) return showToast.warning('يرجى اختيار المدرب أولاً');
     const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) return showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
+    if (isNaN(amountNum) || amountNum < 0) return showToast.warning('يرجى إدخال مبلغ صحيح لا يقل عن صفر');
+    if (!createdAt) return showToast.warning('يرجى تحديد تاريخ الصرف');
     const submittedPaymentType = isDuePaymentOnly ? 'DuePayment' : paymentType;
     if (submittedPaymentType === 'DuePayment') {
       if (!selectedDueId) return showToast.warning('يرجى اختيار المستحق المراد سداده');
@@ -114,7 +117,10 @@ export const RecordCoachPaymentModal = ({
       coachId: selectedCoach.id,
       paymentType: submittedPaymentType,
       coachDueId: submittedPaymentType === 'DuePayment' ? selectedDueId : null,
-      amount: amountNum, notes: notes.trim() || undefined, idempotencyKey: generateCoachPaymentIdempotencyKey(),
+      amount: amountNum,
+      notes: notes.trim() || undefined,
+      idempotencyKey: generateCoachPaymentIdempotencyKey(),
+      createdAt,
     });
   };
 
@@ -284,12 +290,26 @@ export const RecordCoachPaymentModal = ({
               <input
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 className="form-input"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 onKeyDown={blockInvalidNumberKeys}
+                required
+                disabled={mutation.isPending}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label required" htmlFor="coach-payment-created-at">تاريخ الصرف</label>
+              <input
+                id="coach-payment-created-at"
+                type="datetime-local"
+                className="form-input"
+                value={createdAt}
+                onChange={(e) => setCreatedAt(e.target.value)}
+                dir="ltr"
                 required
                 disabled={mutation.isPending}
               />
@@ -316,7 +336,7 @@ export const RecordCoachPaymentModal = ({
             <button
               type="submit"
               className="btn-primary"
-              disabled={mutation.isPending || !selectedCoach || !amount || parseFloat(amount) <= 0}
+              disabled={mutation.isPending || !selectedCoach || amount === ''}
             >
               {mutation.isPending ? (
                 <>

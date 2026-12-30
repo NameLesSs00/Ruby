@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+﻿import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Plus, Edit2, Trash2, AlertCircle, Calendar, Coins, Layers } from 'lucide-react';
 import { otherIncomesApi, otherIncomeKeys, type OtherIncome } from '../../modules/expenses';
@@ -7,27 +7,25 @@ import { showToast } from '../../lib/sonner';
 import { OtherIncomeFormModal } from './OtherIncomeFormModal';
 import { DeleteModal } from '../ui/DeleteModal';
 import { PaginationBar } from '../ui/PaginationBar';
-
 export const OtherIncomesTab = () => {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const pageSize = 15;
   const [searchTerm, setSearchTerm] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
-  // Modals state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingIncome, setEditingIncome] = useState<OtherIncome | null>(null);
   const [deletingIncome, setDeletingIncome] = useState<OtherIncome | null>(null);
-
   const { data, isLoading, isError } = useQuery({
-    queryKey: otherIncomeKeys.list({ page, pageSize, search: searchTerm }),
-    queryFn: () => otherIncomesApi.getAll({ page, pageSize, search: searchTerm }),
+    queryKey: otherIncomeKeys.list({ page, pageSize, search: searchTerm, fromDate, toDate }),
+    queryFn: () => otherIncomesApi.getAll({ page, pageSize, search: searchTerm, fromDate, toDate }),
   });
 
   const rawItems = data?.items || [];
   const totalCount = data?.totalCount || 0;
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
-
   const filteredItems = useMemo(() => {
     if (!searchTerm.trim()) return rawItems;
     const term = searchTerm.toLowerCase().trim();
@@ -39,7 +37,6 @@ export const OtherIncomesTab = () => {
   const totalAmountSum = useMemo(() => {
     return rawItems.reduce((acc, curr) => acc + (curr.amount || 0), 0);
   }, [rawItems]);
-
   const deleteMutation = useMutation({
     mutationFn: (id: number) => otherIncomesApi.delete(id),
     meta: {
@@ -73,7 +70,6 @@ export const OtherIncomesTab = () => {
       deleteMutation.mutate(deletingIncome.id);
     }
   };
-
   const cardStyle: React.CSSProperties = {
     backgroundColor: '#ffffff',
     padding: '1rem 1.25rem',
@@ -87,7 +83,6 @@ export const OtherIncomesTab = () => {
 
   return (
     <>
-      {/* Metric Summary Cards */}
       <div
         style={{
           display: 'grid',
@@ -144,8 +139,6 @@ export const OtherIncomesTab = () => {
           </div>
         </div>
       </div>
-
-      {/* Control & Search Bar */}
       <div
         style={{
           display: 'flex',
@@ -186,6 +179,32 @@ export const OtherIncomesTab = () => {
               style={{ paddingInlineEnd: '2.25rem' }}
             />
           </div>
+
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            className="form-input"
+            aria-label="من تاريخ الإيراد"
+            title="من تاريخ"
+            style={{ width: 150 }}
+          />
+
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            className="form-input"
+            aria-label="إلى تاريخ الإيراد"
+            title="إلى تاريخ"
+            style={{ width: 150 }}
+          />
         </div>
 
         <button
@@ -198,8 +217,6 @@ export const OtherIncomesTab = () => {
           <span>تسجيل إيراد إضافي</span>
         </button>
       </div>
-
-      {/* Data Table */}
       <div className="data-table-wrapper" style={{ flex: 1, backgroundColor: '#ffffff' }}>
         <table className="data-table">
           <thead>
@@ -307,8 +324,6 @@ export const OtherIncomesTab = () => {
           />
         )}
       </div>
-
-      {/* Other Income Form Modal */}
       <OtherIncomeFormModal
         isOpen={isFormModalOpen}
         editingIncome={editingIncome}
@@ -321,8 +336,6 @@ export const OtherIncomesTab = () => {
           setEditingIncome(null);
         }}
       />
-
-      {/* Delete Confirmation Modal */}
       <DeleteModal
         isOpen={Boolean(deletingIncome)}
         title="تأكيد حذف الإيراد الإضافي"

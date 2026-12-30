@@ -11,6 +11,7 @@ import {
   coachPaymentsApi,
   coachPaymentKeys,
   type CoachPaymentType,
+  type CoachPayment,
 } from '../../modules/coachDues';
 import { coachesApi } from '../../modules/coaches';
 import {
@@ -19,21 +20,24 @@ import {
 } from '../ui/AsyncSearchableSelect';
 import { CoachPaymentsTable } from './CoachPaymentsTable';
 import { RecordCoachPaymentModal } from './RecordCoachPaymentModal';
-
+import { EditCoachPaymentModal } from './EditCoachPaymentModal';
 export const CoachPaymentsTab = () => {
   const [page, setPage] = useState(1);
   const pageSize = 15;
   const [filterCoach, setFilterCoach] = useState<SelectOption | null>(null);
   const [filterPaymentType, setFilterPaymentType] = useState<CoachPaymentType | ''>('');
-
+  const [filterFromDate, setFilterFromDate] = useState('');
+  const [filterToDate, setFilterToDate] = useState('');
+  const [editingPayment, setEditingPayment] = useState<CoachPayment | null>(null);
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
-
   const { data, isLoading, isError } = useQuery({
     queryKey: coachPaymentKeys.list({
       page,
       pageSize,
       coachId: filterCoach ? filterCoach.id : undefined,
       paymentType: filterPaymentType || undefined,
+      fromDate: filterFromDate || undefined,
+      toDate: filterToDate || undefined,
     }),
     queryFn: () =>
       coachPaymentsApi.getAll({
@@ -41,13 +45,14 @@ export const CoachPaymentsTab = () => {
         pageSize,
         coachId: filterCoach ? filterCoach.id : undefined,
         paymentType: filterPaymentType || undefined,
+        fromDate: filterFromDate || undefined,
+        toDate: filterToDate || undefined,
       }),
   });
 
   const rawItems = data?.items || [];
   const totalCount = data?.totalCount || 0;
   const totalPages = data?.totalPages || 1;
-
   const { totalPaidSum, duePaymentSum, advanceSum } = useMemo(() => {
     let tot = 0;
     let dues = 0;
@@ -74,17 +79,18 @@ export const CoachPaymentsTab = () => {
     }));
   };
 
-  const hasActiveFilters = Boolean(filterCoach || filterPaymentType);
+  const hasActiveFilters = Boolean(filterCoach || filterPaymentType || filterFromDate || filterToDate);
 
   const resetFilters = () => {
     setFilterCoach(null);
     setFilterPaymentType('');
+    setFilterFromDate('');
+    setFilterToDate('');
     setPage(1);
   };
 
   return (
     <>
-      {/* Metric Cards */}
       <div
         style={{
           display: 'grid',
@@ -127,7 +133,6 @@ export const CoachPaymentsTab = () => {
             </div>
           </div>
         </div>
-
         <div
           style={{
             backgroundColor: '#ffffff',
@@ -162,7 +167,6 @@ export const CoachPaymentsTab = () => {
             </div>
           </div>
         </div>
-
         <div
           style={{
             backgroundColor: '#ffffff',
@@ -234,7 +238,6 @@ export const CoachPaymentsTab = () => {
         </div>
       </div>
 
-      {/* Filter & Action Bar */}
       <div
         style={{
           display: 'flex',
@@ -278,6 +281,25 @@ export const CoachPaymentsTab = () => {
             </select>
           </div>
 
+          <input
+            type="date"
+            className="form-input"
+            value={filterFromDate}
+            onChange={(e) => { setFilterFromDate(e.target.value); setPage(1); }}
+            aria-label="من تاريخ حركة المدرب"
+            title="من تاريخ حركة المدرب"
+            style={{ width: 150 }}
+          />
+          <input
+            type="date"
+            className="form-input"
+            value={filterToDate}
+            onChange={(e) => { setFilterToDate(e.target.value); setPage(1); }}
+            aria-label="إلى تاريخ حركة المدرب"
+            title="إلى تاريخ حركة المدرب"
+            style={{ width: 150 }}
+          />
+
           {hasActiveFilters && (
             <button
               type="button"
@@ -300,8 +322,6 @@ export const CoachPaymentsTab = () => {
           <span>صرف سلفة / دفعة</span>
         </button>
       </div>
-
-      {/* Table */}
       <CoachPaymentsTable
         items={rawItems}
         isLoading={isLoading}
@@ -310,9 +330,14 @@ export const CoachPaymentsTab = () => {
         totalPages={totalPages}
         totalCount={totalCount}
         onPageChange={setPage}
+        onEdit={setEditingPayment}
+      />
+      <EditCoachPaymentModal
+        payment={editingPayment}
+        onClose={() => setEditingPayment(null)}
+        onSuccess={() => setEditingPayment(null)}
       />
 
-      {/* Record Payment Modal */}
       <RecordCoachPaymentModal
         isOpen={isRecordModalOpen}
         initialCoachId={filterCoach ? filterCoach.id : undefined}

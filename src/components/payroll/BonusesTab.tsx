@@ -20,6 +20,8 @@ export const BonusesTab = ({ employees }: { employees: Employee[] }) => {
   const queryClient = useQueryClient();
   const [filterEmployeeId, setFilterEmployeeId] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
+  const [filterFromDate, setFilterFromDate] = useState('');
+  const [filterToDate, setFilterToDate] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addEmployeeId, setAddEmployeeId] = useState('');
   const [addMonth, setAddMonth] = useState('');
@@ -29,7 +31,9 @@ export const BonusesTab = ({ employees }: { employees: Employee[] }) => {
   const filters = useMemo<BonusFilterParams>(() => ({
     employeeId: filterEmployeeId ? Number(filterEmployeeId) : undefined,
     payrollMonth: filterMonth ? monthInputToApiDate(filterMonth) : undefined,
-  }), [filterEmployeeId, filterMonth]);
+    from: filterFromDate || undefined,
+    to: filterToDate || undefined,
+  }), [filterEmployeeId, filterMonth, filterFromDate, filterToDate]);
 
   const { data: bonuses = [], isLoading, isError } = useQuery({
     queryKey: payrollKeys.bonuses(filters),
@@ -54,14 +58,19 @@ export const BonusesTab = ({ employees }: { employees: Employee[] }) => {
 
   useModalEscape(() => setIsAddOpen(false), isAddOpen);
 
-  const handleReset = () => { setFilterEmployeeId(''); setFilterMonth(''); };
+  const handleReset = () => {
+    setFilterEmployeeId('');
+    setFilterMonth('');
+    setFilterFromDate('');
+    setFilterToDate('');
+  };
 
   const handleAddSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!addEmployeeId) { showToast.warning('يرجى اختيار الموظف'); return; }
     if (!addMonth) { showToast.warning('يرجى تحديد شهر المكافأة'); return; }
     const amt = parseFloat(addAmount);
-    if (isNaN(amt) || amt <= 0) { showToast.warning('يرجى إدخال مبلغ صحيح'); return; }
+    if (isNaN(amt) || amt < 0) { showToast.warning('يرجى إدخال مبلغ صحيح لا يقل عن صفر'); return; }
     createMutation.mutate({ employeeId: Number(addEmployeeId), payrollMonth: monthInputToApiDate(addMonth), amount: amt, description: addDescription.trim() });
   };
 
@@ -86,7 +95,27 @@ export const BonusesTab = ({ employees }: { employees: Employee[] }) => {
             onChange={(e) => setFilterMonth(e.target.value)}
           />
 
-          {(filterEmployeeId || filterMonth) && (
+          <input
+            type="date"
+            className="form-input"
+            value={filterFromDate}
+            onChange={(e) => setFilterFromDate(e.target.value)}
+            aria-label="من تاريخ المكافأة"
+            title="من تاريخ المكافأة"
+            style={{ width: 'auto' }}
+          />
+
+          <input
+            type="date"
+            className="form-input"
+            value={filterToDate}
+            onChange={(e) => setFilterToDate(e.target.value)}
+            aria-label="إلى تاريخ المكافأة"
+            title="إلى تاريخ المكافأة"
+            style={{ width: 'auto' }}
+          />
+
+          {(filterEmployeeId || filterMonth || filterFromDate || filterToDate) && (
             <button
               type="button"
               className="btn-secondary"
@@ -147,7 +176,7 @@ export const BonusesTab = ({ employees }: { employees: Employee[] }) => {
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="bonus-amount">المبلغ (ج.م) <span style={{ color: '#ef4444' }}>*</span></label>
-                  <input id="bonus-amount" type="number" min="0.01" step="any" className="form-input" placeholder="مثال: 500" value={addAmount} onChange={(e) => setAddAmount(e.target.value)} onKeyDown={blockInvalidNumberKeys} disabled={createMutation.isPending} />
+                  <input id="bonus-amount" type="number" min="0" step="any" className="form-input" placeholder="مثال: 500" value={addAmount} onChange={(e) => setAddAmount(e.target.value)} onKeyDown={blockInvalidNumberKeys} disabled={createMutation.isPending} />
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="bonus-desc">الوصف / ملاحظات (اختياري)</label>

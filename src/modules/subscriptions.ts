@@ -93,6 +93,7 @@ export interface SubscriptionQueryParams {
   clientId?: number;
   status?: SubscriptionStatus;
   paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
   fromDate?: string;
   toDate?: string;
   page?: number;
@@ -248,6 +249,7 @@ export const subscriptionsApi = {
         ClientId: params?.clientId || undefined,
         Status: params?.status || undefined,
         PaymentStatus: params?.paymentStatus || undefined,
+        PaymentMethod: params?.paymentMethod || undefined,
         FromDate: params?.fromDate || undefined,
         ToDate: params?.toDate || undefined,
         Page: params?.page ?? 1,

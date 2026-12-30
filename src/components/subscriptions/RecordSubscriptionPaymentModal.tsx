@@ -98,14 +98,14 @@ export const RecordSubscriptionPaymentModal = ({
     if (isSplit) {
       finalPayments = splitRows
         .map((r) => ({ paymentMethod: r.paymentMethod, amount: parseFloat(r.amount.toString()) || 0 }))
-        .filter((r) => r.amount > 0);
+        .filter((r) => r.amount >= 0);
       if (finalPayments.length === 0) return showToast.warning('يرجى إدخال مبلغ صحيح في طرق الدفع');
       if (splitTotal > activeDuePayment.remainingAmount) {
         return showToast.warning(`إجمالي مبالغ الدفع (${splitTotal} ج.م) يتجاوز الرصيد المطلوب (${activeDuePayment.remainingAmount} ج.م)`);
       }
     } else {
       const amountNum = parseFloat(paymentAmount);
-      if (isNaN(amountNum) || amountNum <= 0) return showToast.warning('يرجى إدخال مبلغ سداد صحيح');
+      if (isNaN(amountNum) || amountNum < 0) return showToast.warning('يرجى إدخال مبلغ سداد صحيح لا يقل عن صفر');
       if (amountNum > activeDuePayment.remainingAmount) {
         return showToast.warning(`المبلغ المدخل (${amountNum} ج.م) يتجاوز الرصيد المطلوب (${activeDuePayment.remainingAmount} ج.م)`);
       }
@@ -273,7 +273,7 @@ export const RecordSubscriptionPaymentModal = ({
 
             <div className="modal-footer">
               <button type="button" className="btn-secondary" onClick={onClose} disabled={recordPaymentMutation.isPending}>إلغاء</button>
-              <button type="submit" className="btn-add" disabled={recordPaymentMutation.isPending || (isSplit && splitTotal <= 0)}>
+              <button type="submit" className="btn-add" disabled={recordPaymentMutation.isPending || (isSplit && splitTotal < 0)}>
                 {recordPaymentMutation.isPending ? (<><div className="spinner" /><span>جاري التسجيل...</span></>) : (<span>تأكيد تسجيل السداد</span>)}
               </button>
             </div>

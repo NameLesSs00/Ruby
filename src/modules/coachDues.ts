@@ -49,6 +49,7 @@ export interface CreateCoachDuePayload {
   coachId: number;
   amount: number;
   description: string;
+  createdAt: string;
 }
 
 export interface UpdateCoachDuePayload {
@@ -77,6 +78,8 @@ export interface CoachDueFinancialReportParams {
   toDate?: string;
 }
 
+export type CoachDetailedReportParams = CoachDueFinancialReportParams;
+
 export interface CoachDueFinancialReport {
   coachId: number;
   coachName: string | null;
@@ -85,6 +88,7 @@ export interface CoachDueFinancialReport {
   totalDuesCount: number;
   totalDuesAmount: number;
   totalPaidAmount: number;
+  totalAdvancesAmount: number;
   totalRemainingAmount: number;
 }
 
@@ -122,12 +126,24 @@ export interface CreateCoachPaymentPayload {
   amount: number;
   notes?: string | null;
   idempotencyKey: string;
+  createdAt: string;
+}
+
+export interface UpdateCoachPaymentPayload {
+  coachId: number;
+  paymentType: CoachPaymentType;
+  coachDueId?: number | null;
+  amount: number;
+  notes?: string | null;
+  createdAt: string;
 }
 
 export interface CoachPaymentQueryParams {
   coachId?: number;
   paymentType?: CoachPaymentType | '';
   coachDueId?: number;
+  fromDate?: string;
+  toDate?: string;
   page?: number;
   pageSize?: number;
 }
@@ -262,6 +278,22 @@ export const coachDuesApi = {
     );
   },
 
+  downloadDetailedReportPdf: (params: CoachDetailedReportParams): Promise<void> => {
+    return downloadCoachDueReportBlob(
+      '/api/coachdues/coach-detailed-report/pdf',
+      params,
+      `CoachDetailedReport_${params.coachId}.pdf`
+    );
+  },
+
+  downloadDetailedReportExcel: (params: CoachDetailedReportParams): Promise<void> => {
+    return downloadCoachDueReportBlob(
+      '/api/coachdues/coach-detailed-report/excel',
+      params,
+      `CoachDetailedReport_${params.coachId}.xlsx`
+    );
+  },
+
   getById: async (id: number): Promise<CoachDue> => {
     const res = await apiClient.get<CoachDue>(`/api/coachdues/${id}`);
     return res.data;
@@ -285,6 +317,8 @@ export const coachPaymentsApi = {
         coachId: params?.coachId || undefined,
         paymentType: params?.paymentType || undefined,
         coachDueId: params?.coachDueId || undefined,
+        fromDate: params?.fromDate || undefined,
+        toDate: params?.toDate || undefined,
         page: params?.page ?? 1,
         pageSize: params?.pageSize ?? 20,
       },
@@ -299,6 +333,11 @@ export const coachPaymentsApi = {
 
   create: async (payload: CreateCoachPaymentPayload): Promise<ApiResponse<CoachPayment>> => {
     const res = await apiClient.post<ApiResponse<CoachPayment>>('/api/coachpayments', payload);
+    return res.data;
+  },
+
+  update: async (id: number, payload: UpdateCoachPaymentPayload): Promise<ApiResponse<CoachPayment>> => {
+    const res = await apiClient.put<ApiResponse<CoachPayment>>(`/api/coachpayments/${id}`, payload);
     return res.data;
   },
 };

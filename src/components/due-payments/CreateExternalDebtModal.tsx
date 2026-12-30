@@ -65,7 +65,7 @@ export const CreateExternalDebtModal = ({
     }
 
     const amountNum = parseFloat(totalAmount);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    if (isNaN(amountNum) || amountNum < 0) {
       showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
       return;
     }
@@ -118,7 +118,7 @@ export const CreateExternalDebtModal = ({
                 id="debt-amount"
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 className="form-input"
                 placeholder="مثال: 500"
                 value={totalAmount}

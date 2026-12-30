@@ -19,6 +19,8 @@ export const CoachDueFinancialReportBar = ({
 }: CoachDueFinancialReportBarProps) => {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [downloadingExcel, setDownloadingExcel] = useState(false);
+  const [downloadingDetailedPdf, setDownloadingDetailedPdf] = useState(false);
+  const [downloadingDetailedExcel, setDownloadingDetailedExcel] = useState(false);
 
   const { data: report, isLoading } = useQuery({
     queryKey: coachDueKeys.financialReport({
@@ -91,6 +93,38 @@ export const CoachDueFinancialReportBar = ({
     }
   };
 
+  const handleDownloadDetailedPdf = async () => {
+    setDownloadingDetailedPdf(true);
+    try {
+      await coachDuesApi.downloadDetailedReportPdf({
+        coachId,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      });
+      showToast.success('تم تصدير التقرير التفصيلي للمدرب (PDF) بنجاح');
+    } catch (err) {
+      showToast.apiError(err, 'فشل في تصدير التقرير التفصيلي PDF');
+    } finally {
+      setDownloadingDetailedPdf(false);
+    }
+  };
+
+  const handleDownloadDetailedExcel = async () => {
+    setDownloadingDetailedExcel(true);
+    try {
+      await coachDuesApi.downloadDetailedReportExcel({
+        coachId,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      });
+      showToast.success('تم تصدير التقرير التفصيلي للمدرب (Excel) بنجاح');
+    } catch (err) {
+      showToast.apiError(err, 'فشل في تصدير التقرير التفصيلي Excel');
+    } finally {
+      setDownloadingDetailedExcel(false);
+    }
+  };
+
   return (
     <div
       style={{
@@ -134,8 +168,9 @@ export const CoachDueFinancialReportBar = ({
             ) : report ? (
               <>
                 <span>القيود: <strong>{report.totalDuesCount}</strong></span>
-                <span>الإجمالي: <strong style={{ color: '#c2410c' }}>{report.totalDuesAmount.toLocaleString('ar-EG')} ج.م</strong></span>
+                <span>إجمالي المستحقات والسلف: <strong style={{ color: '#c2410c' }}>{(report.totalDuesAmount + report.totalAdvancesAmount).toLocaleString('ar-EG')} ج.م</strong></span>
                 <span>المسدد: <strong style={{ color: '#047857' }}>{report.totalPaidAmount.toLocaleString('ar-EG')} ج.م</strong></span>
+                <span>السلف: <strong style={{ color: '#9a3412' }}>{report.totalAdvancesAmount.toLocaleString('ar-EG')} ج.م</strong></span>
                 <span>المتبقي: <strong style={{ color: '#b91c1c' }}>{report.totalRemainingAmount.toLocaleString('ar-EG')} ج.م</strong></span>
               </>
             ) : null}
@@ -188,6 +223,52 @@ export const CoachDueFinancialReportBar = ({
         >
           <FileSpreadsheet size={15} />
           <span>{downloadingExcel ? 'جاري التحميل...' : 'تصدير Excel'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDownloadDetailedPdf}
+          disabled={downloadingDetailedPdf}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.375rem',
+            background: '#f5f3ff',
+            color: '#7c3aed',
+            border: '1px solid #ddd6fe',
+            padding: '0.48rem 0.9rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.83rem',
+            fontWeight: 700,
+            cursor: downloadingDetailedPdf ? 'not-allowed' : 'pointer',
+            opacity: downloadingDetailedPdf ? 0.6 : 1,
+          }}
+        >
+          <FileText size={15} />
+          <span>{downloadingDetailedPdf ? 'جاري التحميل...' : 'تقرير تفصيلي PDF'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDownloadDetailedExcel}
+          disabled={downloadingDetailedExcel}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.375rem',
+            background: '#ecfeff',
+            color: '#0891b2',
+            border: '1px solid #a5f3fc',
+            padding: '0.48rem 0.9rem',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '0.83rem',
+            fontWeight: 700,
+            cursor: downloadingDetailedExcel ? 'not-allowed' : 'pointer',
+            opacity: downloadingDetailedExcel ? 0.6 : 1,
+          }}
+        >
+          <FileSpreadsheet size={15} />
+          <span>{downloadingDetailedExcel ? 'جاري التحميل...' : 'تقرير تفصيلي Excel'}</span>
         </button>
       </div>
     </div>

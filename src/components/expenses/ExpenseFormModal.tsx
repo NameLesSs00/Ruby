@@ -94,7 +94,7 @@ export const ExpenseFormModal = ({
     e.preventDefault();
 
     const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    if (isNaN(amountNum) || amountNum < 0) {
       showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
       return;
     }
@@ -158,7 +158,7 @@ export const ExpenseFormModal = ({
                 id="expense-amount"
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 className="form-input"
                 placeholder="مثال: 250"
                 value={amount}

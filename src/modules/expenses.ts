@@ -44,6 +44,8 @@ export interface ExpenseQueryParams {
   pageSize?: number;
   search?: string;
   cashboxType?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 // --- Other Incomes Types ---
@@ -79,6 +81,8 @@ export interface OtherIncomeQueryParams {
   page?: number;
   pageSize?: number;
   search?: string;
+  fromDate?: string;
+  toDate?: string;
 }
 
 // --- Query Keys ---
@@ -109,6 +113,8 @@ export const expensesApi = {
         PageSize: params?.pageSize ?? 15,
         Search: params?.search || undefined,
         CashboxType: params?.cashboxType || undefined,
+        FromDate: params?.fromDate || undefined,
+        ToDate: params?.toDate || undefined,
       },
     });
     return res.data;
@@ -152,6 +158,8 @@ export const otherIncomesApi = {
         Page: params?.page ?? 1,
         PageSize: params?.pageSize ?? 15,
         Search: params?.search || undefined,
+        FromDate: params?.fromDate || undefined,
+        ToDate: params?.toDate || undefined,
       },
     });
     return res.data;

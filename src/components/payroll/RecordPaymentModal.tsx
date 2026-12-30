@@ -26,24 +26,33 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   useModalEscape(onClose, isOpen);
   const queryClient = useQueryClient();
   const [amountPaid, setAmountPaid] = useState<number | ''>('');
+  const [paymentDate, setPaymentDate] = useState('');
   const idempotencyKeyRef = useRef(generateIdempotencyKey());
+
+  const getDefaultPaymentDate = () => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  };
 
   useEffect(() => {
     if (payroll) {
       setAmountPaid(payroll.remainingAmount > 0 ? payroll.remainingAmount : 0);
     }
     if (isOpen) {
+      setPaymentDate(getDefaultPaymentDate());
       idempotencyKeyRef.current = generateIdempotencyKey();
     }
   }, [payroll, isOpen]);
 
   const mutation = useMutation({
-    mutationFn: ({ amount, requestKey }: { amount: number; requestKey: string }) => {
+    mutationFn: ({ amount, requestKey, date }: { amount: number; requestKey: string; date: string }) => {
       if (!payroll) throw new Error('No payroll selected');
       return payrollPaymentsApi.recordPayment({
         payrollId: payroll.id,
         amountPaid: amount,
         idempotencyKey: requestKey,
+        paymentDate: date,
       });
     },
     meta: {
@@ -72,12 +81,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const empName = employees.find((e) => e.id === payroll.employeeId)?.fullName || `#${payroll.employeeId}`;
   const monthStr = payroll.payrollMonth.slice(0, 7);
   const numAmount = Number(amountPaid) || 0;
-  const isValidAmount = numAmount > 0 && numAmount <= payroll.remainingAmount;
+  const isValidAmount = numAmount >= 0 && numAmount <= payroll.remainingAmount && Boolean(paymentDate);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidAmount) return;
-    mutation.mutate({ amount: numAmount, requestKey: idempotencyKeyRef.current });
+    mutation.mutate({ amount: numAmount, requestKey: idempotencyKeyRef.current, date: paymentDate });
   };
 
   return (
@@ -142,7 +151,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               <input
                 type="number"
                 step="any"
-                min="1"
+                min="0"
                 max={payroll.remainingAmount}
                 className="form-input"
                 value={amountPaid}
@@ -154,6 +163,24 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 placeholder="0.00"
                 required
                 autoFocus
+                disabled={mutation.isPending}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>تاريخ صرف الراتب <span style={{ color: '#ef4444' }}>*</span></span>
+              </label>
+              <input
+                type="datetime-local"
+                className="form-input"
+                value={paymentDate}
+                onChange={(e) => {
+                  setPaymentDate(e.target.value);
+                  idempotencyKeyRef.current = generateIdempotencyKey();
+                }}
+                dir="ltr"
+                required
                 disabled={mutation.isPending}
               />
             </div>

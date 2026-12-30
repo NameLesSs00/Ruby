@@ -109,8 +109,8 @@ const EditCoachDueForm = ({ due, onClose, onSuccess }: EditCoachDueFormProps) =>
     }
 
     const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
+    if (isNaN(amountNum) || amountNum < 0) {
+      showToast.warning('يرجى إدخال مبلغ صحيح لا يقل عن صفر');
       return;
     }
 
@@ -181,7 +181,7 @@ const EditCoachDueForm = ({ due, onClose, onSuccess }: EditCoachDueFormProps) =>
               <input
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 className="form-input"
                 placeholder="0.00"
                 value={amount}

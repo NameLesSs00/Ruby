@@ -77,7 +77,7 @@ export const RecordPurchasePaymentModal = ({
     e.preventDefault();
 
     const amountNum = parseFloat(amountPaid);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    if (isNaN(amountNum) || amountNum < 0) {
       showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
       return;
     }
@@ -173,7 +173,7 @@ export const RecordPurchasePaymentModal = ({
                 id="payment-amount"
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 max={invoice.remainingAmount}
                 className="form-input"
                 placeholder="أدخل مبلغ الدفعة"

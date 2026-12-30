@@ -73,7 +73,7 @@ export const CreateCashTransferModal = ({
     }
 
     const numAmount = parseFloat(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
+    if (isNaN(numAmount) || numAmount < 0) {
       showToast.warning('يرجى إدخال مبلغ تحويل صحيح أكبر من الصفر');
       return;
     }
@@ -221,7 +221,7 @@ export const CreateCashTransferModal = ({
               <input
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 max={availableBalance > 0 ? availableBalance : undefined}
                 className="form-input"
                 placeholder="0.00"

@@ -91,14 +91,14 @@ export const RecordDuePaymentModal = ({
     if (isSplit) {
       finalPayments = splitRows
         .map((r) => ({ paymentMethod: r.paymentMethod, amount: parseFloat(r.amount.toString()) || 0 }))
-        .filter((r) => r.amount > 0);
+        .filter((r) => r.amount >= 0);
       if (finalPayments.length === 0) return showToast.warning('يرجى إدخال مبلغ صحيح في طرق الدفع المحددة');
       if (splitTotal > duePayment.remainingAmount) {
         return showToast.warning(`إجمالي مبالغ الدفع (${splitTotal} ج.م) يتجاوز الرصيد المتبقي المطلوب (${duePayment.remainingAmount} ج.م)`);
       }
     } else {
       const amountNum = parseFloat(amountPaid);
-      if (isNaN(amountNum) || amountNum <= 0) return showToast.warning('يرجى إدخال مبلغ سداد صحيح أكبر من الصفر');
+      if (isNaN(amountNum) || amountNum < 0) return showToast.warning('يرجى إدخال مبلغ سداد صحيح لا يقل عن صفر');
       if (amountNum > duePayment.remainingAmount) {
         return showToast.warning(`المبلغ المدخل (${amountNum} ج.م) يتجاوز الرصيد المتبقي المطلوب (${duePayment.remainingAmount} ج.م)`);
       }
@@ -254,7 +254,7 @@ export const RecordDuePaymentModal = ({
                   )}
                 </div>
                 <input
-                  type="number" step="any" min="0.01" max={duePayment.remainingAmount}
+                  type="number" step="any" min="0" max={duePayment.remainingAmount}
                   className="form-input" placeholder="أدخل مبلغ السداد" value={amountPaid}
                   onChange={(e) => setAmountPaid(e.target.value)} onKeyDown={blockInvalidNumberKeys}
                   required disabled={mutation.isPending} autoFocus
@@ -269,7 +269,7 @@ export const RecordDuePaymentModal = ({
             </button>
             <button
               type="submit" className="btn-primary"
-              disabled={mutation.isPending || (isSplit ? splitTotal <= 0 : !amountPaid || parseFloat(amountPaid) <= 0)}
+              disabled={mutation.isPending || (isSplit ? splitTotal < 0 : amountPaid === '')}
             >
               {mutation.isPending ? (
                 <>

@@ -69,7 +69,7 @@ export const CreateOwnerTransactionModal = ({
     e.preventDefault();
 
     const numericAmount = parseFloat(amount);
-    if (isNaN(numericAmount) || numericAmount <= 0) {
+    if (isNaN(numericAmount) || numericAmount < 0) {
       showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
       return;
     }
@@ -214,7 +214,7 @@ export const CreateOwnerTransactionModal = ({
               </label>
               <input
                 type="number"
-                min="0.01"
+                min="0"
                 step="any"
                 className="form-input"
                 placeholder="أدخل المبلغ (مثال: 500)"

@@ -105,7 +105,7 @@ export const RecordPosPaymentModal = ({
       }
     } else {
       const amountNum = parseFloat(paymentAmount);
-      if (isNaN(amountNum) || amountNum <= 0) {
+      if (isNaN(amountNum) || amountNum < 0) {
         return showToast.warning('يرجى إدخال مبلغ سداد صحيح أكبر من الصفر');
       }
       if (amountNum > duePayment.remainingAmount) {
@@ -221,7 +221,7 @@ export const RecordPosPaymentModal = ({
                     <input
                       id="pay-amount"
                       type="number"
-                      min="0.01"
+                      min="0"
                       max={duePayment.remainingAmount}
                       step="any"
                       className="form-input"

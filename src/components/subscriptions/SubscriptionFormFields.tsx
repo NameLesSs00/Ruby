@@ -226,7 +226,7 @@ export const SubscriptionFormFields = ({
               <input
                 id="sub-commission-value"
                 type="number"
-                min="0.01"
+                min="0"
                 step="any"
                 className="form-input"
                 placeholder="0"
@@ -240,7 +240,7 @@ export const SubscriptionFormFields = ({
               />
             </div>
 
-            {commissionType && commissionValue !== '' && commissionValue > 0 && (
+            {commissionType && commissionValue !== '' && commissionValue >= 0 && (
               <div
                 style={{
                   gridColumn: '1 / -1',

@@ -2,6 +2,7 @@ import {
   Calendar,
   AlertCircle,
   User,
+  Edit2,
 } from 'lucide-react';
 import {
   coachPaymentTypeLabel,
@@ -18,6 +19,7 @@ interface CoachPaymentsTableProps {
   totalPages: number;
   totalCount: number;
   onPageChange: (page: number) => void;
+  onEdit: (payment: CoachPayment) => void;
 }
 
 const getPaymentTypeBadge = (type: CoachPaymentType) => {
@@ -49,6 +51,7 @@ export const CoachPaymentsTable = ({
   totalPages,
   totalCount,
   onPageChange,
+  onEdit,
 }: CoachPaymentsTableProps) => {
   return (
     <div className="data-table-wrapper" style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -61,12 +64,13 @@ export const CoachPaymentsTable = ({
             <th style={{ whiteSpace: 'nowrap' }}>المبلغ المنصرف</th>
             <th style={{ whiteSpace: 'nowrap' }}>تاريخ الصرف</th>
             <th style={{ minWidth: 160 }}>الملاحظات</th>
+            <th style={{ whiteSpace: 'nowrap' }}>الإجراءات</th>
           </tr>
         </thead>
         <tbody>
           {isLoading ? (
             <tr>
-              <td colSpan={6} className="table-loading-row">
+              <td colSpan={7} className="table-loading-row">
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem' }}>
                   <div
                     className="spinner"
@@ -78,14 +82,14 @@ export const CoachPaymentsTable = ({
             </tr>
           ) : isError ? (
             <tr>
-              <td colSpan={6} className="table-empty-row" style={{ color: '#ef4444' }}>
+              <td colSpan={7} className="table-empty-row" style={{ color: '#ef4444' }}>
                 <AlertCircle size={22} style={{ margin: '0 auto 0.5rem', display: 'block' }} />
                 <span>تعذر تحميل سجل المدفوعات، يرجى المحاولة لاحقاً</span>
               </td>
             </tr>
           ) : items.length === 0 ? (
             <tr>
-              <td colSpan={6} className="table-empty-row">
+              <td colSpan={7} className="table-empty-row">
                 <span>لا توجد حركات صرف مسجلة حالياً تطابق الفلاتر المحددة</span>
               </td>
             </tr>
@@ -166,6 +170,18 @@ export const CoachPaymentsTable = ({
 
                   <td style={{ fontSize: '0.85rem', color: '#334155', maxWidth: 240 }}>
                     {item.notes || '—'}
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      className="btn-icon-action"
+                      onClick={() => onEdit(item)}
+                      title="تعديل حركة الصرف"
+                      aria-label="تعديل حركة الصرف"
+                    >
+                      <Edit2 size={15} />
+                    </button>
                   </td>
                 </tr>
               );

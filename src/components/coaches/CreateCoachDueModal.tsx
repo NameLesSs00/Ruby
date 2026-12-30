@@ -33,11 +33,13 @@ export const CreateCoachDueModal = ({
   const [selectedCoach, setSelectedCoach] = useState<SelectOption | null>(null);
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
+  const [createdAt, setCreatedAt] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setAmount('');
       setDescription('');
+      setCreatedAt('');
       if (defaultCoachId) {
         coachesApi.getById(defaultCoachId).then((c) => {
           setSelectedCoach({
@@ -92,8 +94,12 @@ export const CreateCoachDueModal = ({
     }
 
     const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      showToast.warning('يرجى إدخال مبلغ صحيح أكبر من الصفر');
+    if (isNaN(amountNum) || amountNum < 0) {
+      showToast.warning('يرجى إدخال مبلغ صحيح لا يقل عن صفر');
+      return;
+    }
+    if (!createdAt) {
+      showToast.warning('يرجى تحديد تاريخ المستحق');
       return;
     }
 
@@ -101,6 +107,7 @@ export const CreateCoachDueModal = ({
       coachId: selectedCoach.id,
       amount: amountNum,
       description: description.trim() || 'مستحق تدريب',
+      createdAt,
     });
   };
 
@@ -155,12 +162,26 @@ export const CreateCoachDueModal = ({
               <input
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 className="form-input"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 onKeyDown={blockInvalidNumberKeys}
+                required
+                disabled={mutation.isPending}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label required" htmlFor="coach-due-created-at">تاريخ المستحق</label>
+              <input
+                id="coach-due-created-at"
+                type="datetime-local"
+                className="form-input"
+                value={createdAt}
+                onChange={(e) => setCreatedAt(e.target.value)}
+                dir="ltr"
                 required
                 disabled={mutation.isPending}
               />

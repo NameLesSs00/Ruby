@@ -14,6 +14,11 @@ import { SubscriptionsKpiCards } from './SubscriptionsKpiCards';
 import { SubscriptionsDateFilter, type DateFilterMode } from './SubscriptionsDateFilter';
 import { PaginationBar } from '../ui/PaginationBar';
 import {
+  PAYMENT_METHODS,
+  paymentMethodLabel,
+  type PaymentMethod,
+} from '../../modules/duePayments';
+import {
   AsyncSearchableSelect,
   type SelectOption,
 } from '../ui/AsyncSearchableSelect';
@@ -41,6 +46,7 @@ export const SubscriptionsListTab = ({
   const [barcodeQuery, setBarcodeQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<SubscriptionStatus | ''>('');
   const [filterPaymentStatus, setFilterPaymentStatus] = useState<PaymentStatus | ''>('');
+  const [filterPaymentMethod, setFilterPaymentMethod] = useState<PaymentMethod | ''>('');
   const [dateMode, setDateMode] = useState<DateFilterMode>('range');
   const [specificDate, setSpecificDate] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -87,6 +93,7 @@ export const SubscriptionsListTab = ({
       clientId: filterClientId,
       status: filterStatus || undefined,
       paymentStatus: filterPaymentStatus || undefined,
+      paymentMethod: filterPaymentMethod || undefined,
       fromDate: effectiveFromDate,
       toDate: effectiveToDate,
     }),
@@ -97,6 +104,7 @@ export const SubscriptionsListTab = ({
         clientId: filterClientId,
         status: filterStatus || undefined,
         paymentStatus: filterPaymentStatus || undefined,
+        paymentMethod: filterPaymentMethod || undefined,
         fromDate: effectiveFromDate,
         toDate: effectiveToDate,
       }),
@@ -141,6 +149,7 @@ export const SubscriptionsListTab = ({
       barcodeQuery ||
       filterStatus ||
       filterPaymentStatus ||
+      filterPaymentMethod ||
       specificDate ||
       fromDate ||
       toDate
@@ -151,6 +160,7 @@ export const SubscriptionsListTab = ({
     setBarcodeQuery('');
     setFilterStatus('');
     setFilterPaymentStatus('');
+    setFilterPaymentMethod('');
     setSpecificDate('');
     setFromDate('');
     setToDate('');
@@ -242,6 +252,21 @@ export const SubscriptionsListTab = ({
             <option value="Paid">مدفوع بالكامل</option>
             <option value="PartiallyPaid">مدفوع جزئياً</option>
             <option value="Unpaid">غير مدفوع</option>
+          </select>
+
+          <select
+            className="select-filter"
+            value={filterPaymentMethod}
+            disabled={Boolean(activeBarcode)}
+            onChange={(e) => {
+              setFilterPaymentMethod(e.target.value as PaymentMethod | '');
+              setPage(1);
+            }}
+          >
+            <option value="">جميع طرق الدفع</option>
+            {PAYMENT_METHODS.map((method) => (
+              <option key={method} value={method}>{paymentMethodLabel(method)}</option>
+            ))}
           </select>
         </div>
 

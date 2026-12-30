@@ -176,8 +176,8 @@ export const SubscriptionFormModal = ({
       return;
     }
 
-    if (selectedCoach && (!commissionType || commissionValue === '' || commissionValue <= 0)) {
-      showToast.warning('يرجى تحديد طريقة العمولة وإدخال قيمة أكبر من الصفر');
+    if (selectedCoach && (!commissionType || commissionValue === '' || commissionValue < 0)) {
+      showToast.warning('يرجى تحديد طريقة العمولة وإدخال قيمة لا تقل عن صفر');
       return;
     }
 

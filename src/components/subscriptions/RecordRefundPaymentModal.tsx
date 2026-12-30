@@ -69,7 +69,7 @@ export const RecordRefundPaymentModal = ({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(paymentAmount);
-    if (isNaN(amountNum) || amountNum <= 0) {
+    if (isNaN(amountNum) || amountNum < 0) {
       showToast.warning('يرجى إدخال مبلغ صرف صحيح أكبر من الصفر');
       return;
     }
@@ -182,7 +182,7 @@ export const RecordRefundPaymentModal = ({
               <input
                 type="number"
                 step="any"
-                min="0.01"
+                min="0"
                 max={cancellation.remainingRefundAmount}
                 className="form-input"
                 placeholder="0.00"
